@@ -2264,6 +2264,9 @@ function glow(x,y,R,color,alpha){
 }
 
 let ambPoly=[], conePoly=[];
+// armed allies carry a light on their gun: a short cone where they face and a small glow around them
+const ALLY_CONE_R = 5, ALLY_CONE_HALF = 0.42, ALLY_AMB_R = 1.5;
+function allyLit(){ return allies().filter(a=>a.armed); }
 function drawLighting(){
   const p=player, now=performance.now();
   ambPoly=castPoly(p.fx,p.fy,AMBIENT_R,0,Math.PI*2,72);
@@ -2287,6 +2290,13 @@ function drawLighting(){
   });
   // muzzle flashes light the room for a moment
   fx.forEach(f=>{ if(f.kind==='muzzle' && now-f.t0<60) cutLight(g,castPoly(f.x,f.y,3.2,0,Math.PI*2,36),f.x,f.y,3.2,0.6,false); });
+  allyLit().forEach(a=>{
+    if(a.fx<cx0-6||a.fx>cx0+vw+6||a.fy<cy0-6||a.fy>cy0+vh+6) return;
+    const f=a.face||0;
+    a.conePoly=castPoly(a.fx,a.fy,ALLY_CONE_R,f-ALLY_CONE_HALF,f+ALLY_CONE_HALF,36);
+    cutLight(g,castPoly(a.fx,a.fy,ALLY_AMB_R,0,Math.PI*2,24),a.fx,a.fy,ALLY_AMB_R,0.75,false);
+    cutLight(g,a.conePoly,a.fx,a.fy,ALLY_CONE_R,0.85,true);
+  });
   cutLight(g,ambPoly,p.fx,p.fy,AMBIENT_R,1,false);
   cutLight(g,conePoly,p.fx,p.fy,CONE_R,1,true);
   g.globalCompositeOperation='source-over';
@@ -2300,6 +2310,18 @@ function drawLighting(){
   const gr=ctx.createRadialGradient(sx,sy,0,sx,sy,rr); gr.addColorStop(0,'rgba(170,210,255,0.07)'); gr.addColorStop(1,'rgba(170,210,255,0)');
   ctx.fillStyle=gr; ctx.beginPath(); ctx.moveTo(sx,sy);
   conePoly.forEach(([x,y])=>{ const [px,py]=toScreen(x,y); ctx.lineTo(px,py); }); ctx.closePath(); ctx.fill();
+  // ally gun lights: a faint warm-white beam and a bright point at the lamp
+  allyLit().forEach(a=>{
+    if(!a.conePoly) return;
+    const [ax,ay]=toScreen(a.fx,a.fy), ar=ALLY_CONE_R*T*ZOOM;
+    const ag=ctx.createRadialGradient(ax,ay,0,ax,ay,ar); ag.addColorStop(0,'rgba(255,236,200,0.09)'); ag.addColorStop(1,'rgba(255,236,200,0)');
+    ctx.fillStyle=ag; ctx.beginPath(); ctx.moveTo(ax,ay);
+    a.conePoly.forEach(([x,y])=>{ const [px,py]=toScreen(x,y); ctx.lineTo(px,py); }); ctx.closePath(); ctx.fill();
+    const md=((GUN_LEN[a.gun]||10)+2)*1.15/T, f=a.face||0;
+    const [lx,ly]=toScreen(a.fx+Math.cos(f)*md, a.fy+Math.sin(f)*md), lr=3.2*ZOOM;
+    const lg=ctx.createRadialGradient(lx,ly,0,lx,ly,lr*3); lg.addColorStop(0,'rgba(255,248,225,0.75)'); lg.addColorStop(0.3,'rgba(255,230,180,0.25)'); lg.addColorStop(1,'rgba(255,230,180,0)');
+    ctx.fillStyle=lg; ctx.fillRect(lx-lr*3,ly-lr*3,lr*6,lr*6);
+  });
   ctx.restore();
 }
 
@@ -2313,6 +2335,13 @@ function litAt(x,y){
     if(df<CONE_HALF+0.06 && rayClear(player.fx,player.fy,x,y)) return true;
   }
   for(const t of torches) if(Math.hypot(x-t.x,y-t.y)<t.r*0.9 && rayClear(t.x,t.y,x,y)) return true;
+  // your allies' gun lights show enemies too
+  for(const a of allyLit()){
+    const ax=x-a.fx, ay=y-a.fy, ad=Math.hypot(ax,ay);
+    if(ad<ALLY_AMB_R*0.9 && rayClear(a.fx,a.fy,x,y)) return true;
+    if(ad<ALLY_CONE_R){ let df=Math.abs(Math.atan2(ay,ax)-(a.face||0)); if(df>Math.PI) df=2*Math.PI-df;
+      if(df<ALLY_CONE_HALF+0.06 && rayClear(a.fx,a.fy,x,y)) return true; }
+  }
   return false;
 }
 
