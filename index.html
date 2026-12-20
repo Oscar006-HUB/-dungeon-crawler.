@@ -910,11 +910,17 @@
   .inv-campcol { display:none; }
   #invScreen.camp .inv-campcol { display:flex; }
   .inv-cap { font-family: var(--font-head); font-size:8px; letter-spacing:2px; color: var(--dim); display:flex; justify-content:space-between; gap:14px; }
-  .inv-equip { display:grid; grid-template-columns: repeat(2, calc(var(--cell)*2.3)); gap:6px; }
+  .inv-equip { display:grid; gap:6px; grid-template-columns: calc(var(--cell)*2.2) calc(var(--cell)*4.2) calc(var(--cell)*2.2);
+    grid-template-areas: "helm fig armr" "pack fig armr" "side side side" "prim prim prim"; }
+  .inv-fig { grid-area: fig; position:relative; border-radius:6px; min-height: calc(var(--cell)*5.6 + 6px);
+    background: radial-gradient(ellipse at 50% 85%, rgba(0,229,245,0.06), rgba(0,0,0,0) 60%), linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.3)); }
+  .inv-fig canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .s-helm, .s-pack { height: calc(var(--cell)*2.8) !important; }
+  .s-helm { grid-area: helm; } .s-armr { grid-area: armr; } .s-pack { grid-area: pack; } .s-side { grid-area: side; } .s-prim { grid-area: prim; }
   .inv-slot { position:relative; height:calc(var(--cell)*2.1); border:1px solid var(--slab-line); border-radius:6px; cursor:pointer;
     background: radial-gradient(circle at 50% 60%, rgba(255,255,255,0.05), rgba(0,0,0,0.25)); touch-action:manipulation; }
-  .inv-slot.tall { grid-row: span 2; height:auto; min-height: calc(var(--cell)*4.2 + 6px); }
-  .inv-slot.wide { grid-column: span 2; height: calc(var(--cell)*1.7); }
+  .inv-slot.tall { height:auto; min-height: calc(var(--cell)*5.6 + 6px); }
+  .inv-slot.wide { height: calc(var(--cell)*1.5); }
   .inv-slot.mini { width: calc(var(--cell)*1.6); height: calc(var(--cell)*1.6); display:inline-block; vertical-align:middle; margin-left:6px; }
   .inv-slot.prim { opacity:.75; border-style:dashed; }
   .inv-slot.full { border-color: rgba(120,140,160,0.45); }
@@ -4753,9 +4759,9 @@ const ITEMS = {
   h_cowl:   { name:'LEATHER COWL',     kind:'helmet', w:2,h:2, def:1, hp:0,  val:3,  tier:1, desc:'Boiled leather hood. Takes the edge off a blow.' },
   h_sallet: { name:'IRON SALLET',      kind:'helmet', w:2,h:2, def:2, hp:0,  val:7,  tier:2, desc:'Forged iron helm with a narrow eye slit.' },
   h_great:  { name:'WARDEN GREATHELM', kind:'helmet', w:2,h:2, def:3, hp:4,  val:12, tier:3, desc:'Heavy steel greathelm with brass trim. Old crypt guard issue.' },
-  a_gamb:   { name:'QUILTED GAMBESON', kind:'armour', w:2,h:3, def:1, hp:6,  val:4,  tier:1, desc:'Layers of stitched linen. Light and quiet.' },
-  a_mail:   { name:'RING MAIL',        kind:'armour', w:2,h:3, def:2, hp:10, val:9,  tier:2, desc:'Riveted iron rings over a leather coat.' },
-  a_plate:  { name:'DELVER PLATE',     kind:'armour', w:2,h:3, def:3, hp:16, val:15, tier:3, desc:'Full steel plate, dented by older fights.' },
+  a_gamb:   { name:'QUILTED VEST',     kind:'armour', w:2,h:3, def:1, hp:6,  val:4,  tier:1, desc:'A padded, laced vest of stitched linen. Light and quiet.' },
+  a_mail:   { name:'MAIL VEST',        kind:'armour', w:2,h:3, def:2, hp:10, val:9,  tier:2, desc:'Riveted iron rings on a leather-trimmed vest.' },
+  a_plate:  { name:'DELVER PLATE CARRIER', kind:'armour', w:2,h:3, def:3, hp:16, val:15, tier:3, desc:'A steel plate in a webbing vest, with magazine pouches up front.' },
   p_satchel:{ name:'CANVAS SATCHEL',   kind:'pack',   w:2,h:2, cols:4, rows:3, val:2,  tier:1, desc:'A worn shoulder bag. 12 spaces.' },
   p_field:  { name:'FIELD PACK',       kind:'pack',   w:2,h:3, cols:5, rows:4, val:7,  tier:2, desc:'Waxed canvas with leather straps. 20 spaces.' },
   p_ruck:   { name:'DELVER RUCKSACK',  kind:'pack',   w:3,h:3, cols:6, rows:5, val:14, tier:3, desc:'Big frame pack with side pouches. 30 spaces.' },
@@ -4920,28 +4926,78 @@ function drawItemIcon(g, id, W, H){
       g.strokeStyle='rgba(255,255,255,0.35)'; g.lineWidth=1.4; g.beginPath(); g.moveTo(-15,-18); g.lineTo(-15,18); g.stroke();
     }
   } else if(it.kind==='armour'){
-    const c = id==='a_gamb' ? ['#d2bf98','#7a6a4c'] : id==='a_mail' ? ['#8e959e','#3c4148'] : ['#c4ccd6','#56606a'];
-    g.fillStyle=lin(-56,56,c[0],c[1]);
-    g.beginPath();
-    g.moveTo(-14,-54); g.quadraticCurveTo(0,-44,14,-54); g.lineTo(32,-46); g.lineTo(36,-18); g.lineTo(26,-12); g.lineTo(24,50);
-    g.quadraticCurveTo(0,58,-24,50); g.lineTo(-26,-12); g.lineTo(-36,-18); g.lineTo(-32,-46); g.closePath(); g.fill();
-    g.shadowBlur=0;
+    // sleeveless body armour, front view: shape first, then the details, then a soft cylinder shade
+    const vest=()=>{ g.beginPath();
+      g.moveTo(-11,-55); g.quadraticCurveTo(0,-44,11,-55);
+      g.lineTo(21,-57); g.quadraticCurveTo(22,-40,35,-26); g.lineTo(36,44); g.quadraticCurveTo(0,57,-36,44); g.lineTo(-35,-26);
+      g.quadraticCurveTo(-22,-40,-21,-57); g.closePath(); };
+    const shade=()=>{ g.save(); vest(); g.clip();
+      const sg=g.createLinearGradient(-36,0,36,0); sg.addColorStop(0,'rgba(0,0,0,0.55)'); sg.addColorStop(0.28,'rgba(0,0,0,0)'); sg.addColorStop(0.62,'rgba(255,255,255,0.06)'); sg.addColorStop(1,'rgba(0,0,0,0.6)');
+      g.fillStyle=sg; g.fillRect(-40,-60,80,120);
+      const tg=g.createLinearGradient(0,-60,0,60); tg.addColorStop(0,'rgba(255,255,255,0.08)'); tg.addColorStop(1,'rgba(0,0,0,0.35)');
+      g.fillStyle=tg; g.fillRect(-40,-60,80,120); g.restore(); };
     if(id==='a_gamb'){
-      g.strokeStyle='rgba(90,72,44,0.7)'; g.lineWidth=1.2;
-      for(let y=-34;y<48;y+=9){ g.beginPath(); g.moveTo(-24,y); g.lineTo(24,y); g.stroke(); }
-      g.beginPath(); g.moveTo(0,-46); g.lineTo(0,52); g.stroke();
-      g.fillStyle='#6a5232'; for(let y=-30;y<44;y+=12){ g.beginPath(); g.arc(3,y,1.4,0,Math.PI*2); g.fill(); }
+      g.fillStyle='#c4b08a'; vest(); g.fill(); g.shadowBlur=0;
+      g.save(); vest(); g.clip();
+      g.strokeStyle='rgba(96,78,48,0.75)'; g.lineWidth=1.1;
+      for(let k=-120;k<120;k+=11){ g.beginPath(); g.moveTo(k,-60); g.lineTo(k+120,60); g.stroke(); g.beginPath(); g.moveTo(k,60); g.lineTo(k+120,-60); g.stroke(); }
+      g.restore();
+      g.fillStyle='#a8946c'; g.beginPath(); g.moveTo(-12,-56); g.quadraticCurveTo(0,-47,12,-56); g.lineTo(13,-50); g.quadraticCurveTo(0,-40,-13,-50); g.closePath(); g.fill();
+      g.strokeStyle='#4a3620'; g.lineWidth=1.4;
+      g.beginPath(); for(let y=-40;y<46;y+=8){ g.moveTo(-3,y); g.lineTo(3,y+4); g.moveTo(3,y); g.lineTo(-3,y+4); } g.stroke();
+      g.strokeStyle='rgba(60,44,24,0.9)'; g.lineWidth=1.6; g.beginPath(); g.moveTo(0,-44); g.lineTo(0,52); g.stroke();
+      shade();
+      g.strokeStyle='#6a5434'; g.lineWidth=2; vest(); g.stroke();
     } else if(id==='a_mail'){
-      g.fillStyle='rgba(20,22,26,0.55)';
-      for(let y=-44;y<50;y+=4) for(let x=-30;x<32;x+=4){ g.beginPath(); g.arc(x+((y/4)%2?2:0),y,1.1,0,Math.PI*2); g.fill(); }
-      g.fillStyle='#5a3e26'; g.fillRect(-25,22,50,6); g.fillStyle='#b89a5a'; g.fillRect(-3,22,6,6);
+      g.fillStyle='#5c4630'; vest(); g.fill(); g.shadowBlur=0;
+      g.save(); vest(); g.clip();
+      const mg=g.createLinearGradient(0,-60,0,60); mg.addColorStop(0,'#9aa2ac'); mg.addColorStop(1,'#4a5058');
+      g.fillStyle=mg; g.fillRect(-40,-60,80,120);
+      for(let y=-58,r=0;y<58;y+=3.2,r++) for(let x=-38+(r%2)*1.8;x<38;x+=3.6){
+        g.strokeStyle='rgba(20,22,26,0.7)'; g.lineWidth=0.9; g.beginPath(); g.arc(x,y,1.5,0,Math.PI*2); g.stroke();
+        g.fillStyle='rgba(230,236,244,0.35)'; g.fillRect(x-1,y-1.6,1.1,0.8);
+      }
+      g.restore();
+      // leather trim at neck, armholes and hem
+      g.strokeStyle='#5a3e24'; g.lineWidth=3.2; vest(); g.stroke();
+      g.fillStyle='#4a321c'; g.fillRect(-35,18,70,7); g.fillStyle='#c8a860'; g.fillRect(-4,17.5,8,8); g.fillStyle='#4a321c'; g.fillRect(-2,19.5,4,4);
+      // leather shoulder guards
+      [-1,1].forEach(sx=>{ g.fillStyle='#6a4a2c'; g.beginPath(); g.ellipse(sx*18,-52,7,4,sx*0.25,0,Math.PI*2); g.fill(); g.fillStyle='#d0b070'; g.beginPath(); g.arc(sx*18,-52,1.2,0,Math.PI*2); g.fill(); });
+      shade();
     } else {
-      g.strokeStyle='rgba(30,34,40,0.8)'; g.lineWidth=1.6;
-      g.beginPath(); g.moveTo(-24,-8); g.quadraticCurveTo(0,0,24,-8); g.stroke();
-      for(let y=14;y<50;y+=10){ g.beginPath(); g.moveTo(-24,y); g.quadraticCurveTo(0,y+5,24,y); g.stroke(); }
-      g.beginPath(); g.moveTo(0,-44); g.lineTo(0,-2); g.stroke();
-      g.fillStyle='#e8ecf0'; [[-18,-30],[18,-30],[-30,-36],[30,-36],[-18,-4],[18,-4]].forEach(([x,y])=>{ g.beginPath(); g.arc(x,y,1.5,0,Math.PI*2); g.fill(); });
-      g.strokeStyle='rgba(255,255,255,0.4)'; g.beginPath(); g.moveTo(-14,-40); g.quadraticCurveTo(-18,-20,-16,-10); g.stroke();
+      // plate carrier: armoured plate over a webbing vest, with pouches and a cummerbund
+      g.fillStyle='#3d4237'; vest(); g.fill(); g.shadowBlur=0;
+      g.save(); vest(); g.clip();
+      g.fillStyle='#3a3e42'; g.fillRect(-40,10,80,30);                       // cummerbund
+      g.strokeStyle='rgba(10,10,12,0.8)'; g.lineWidth=1.4;
+      for(let y=15;y<38;y+=6){ g.beginPath(); g.moveTo(-36,y); g.lineTo(36,y); g.stroke(); }
+      g.fillStyle='rgba(255,255,255,0.05)'; for(let x=-34;x<34;x+=6) g.fillRect(x,12,2,26);
+      g.restore();
+      // front plate
+      const pg=g.createLinearGradient(-26,-40,26,20); pg.addColorStop(0,'#868d94'); pg.addColorStop(0.5,'#575d64'); pg.addColorStop(1,'#353a40');
+      g.fillStyle=pg; g.beginPath(); g.moveTo(-22,-42); g.quadraticCurveTo(0,-48,22,-42); g.lineTo(25,10); g.quadraticCurveTo(0,16,-25,10); g.closePath(); g.fill();
+      g.strokeStyle='rgba(0,0,0,0.6)'; g.lineWidth=1.2; g.stroke();
+      g.strokeStyle='rgba(255,255,255,0.22)'; g.beginPath(); g.moveTo(-19,-38); g.quadraticCurveTo(0,-43,19,-38); g.stroke();
+      // webbing slots on the plate
+      g.strokeStyle='rgba(12,12,14,0.85)'; g.lineWidth=1.4;
+      for(let y=-30;y<-12;y+=6){ g.beginPath(); g.moveTo(-18,y); g.lineTo(18,y); g.stroke(); }
+      // name patch
+      g.fillStyle='#24282c'; g.fillRect(-11,-41,22,7); g.fillStyle='#00e5f5'; g.fillRect(-8,-38.6,16,1.6);
+      // three magazine pouches
+      for(let i=-1;i<=1;i++){
+        const x=i*15;
+        g.fillStyle='#3c4044'; g.beginPath(); g.roundRect ? g.roundRect(x-6.5,-10,13,22,2) : g.rect(x-6.5,-10,13,22); g.fill();
+        g.fillStyle='#4a4f54'; g.fillRect(x-6.5,-10,13,6);
+        g.fillStyle='#14161a'; g.fillRect(x-2,-6,4,2);
+        g.strokeStyle='rgba(0,0,0,0.55)'; g.lineWidth=0.8; g.strokeRect(x-6.5,-10,13,22);
+      }
+      // padded shoulder straps with buckles
+      [-1,1].forEach(sx=>{ g.fillStyle='#24272a'; g.beginPath(); g.moveTo(sx*12,-56); g.lineTo(sx*21,-57); g.lineTo(sx*22,-42); g.lineTo(sx*14,-42); g.closePath(); g.fill();
+        g.fillStyle='#8a8f96'; g.fillRect(sx*17-3,-48,6,3); });
+      // side buckles on the cummerbund
+      g.fillStyle='#16181a'; g.fillRect(-36,22,6,8); g.fillRect(30,22,6,8);
+      shade();
+      g.strokeStyle='#1a1c1e'; g.lineWidth=1.6; vest(); g.stroke();
     }
   } else if(it.kind==='pack'){
     const c = id==='p_satchel' ? ['#b39a68','#5e4e30'] : id==='p_field' ? ['#6e7a48','#353d20'] : ['#5e4a32','#2a1e12'];
@@ -5278,12 +5334,12 @@ function renderInv(){
     : `<span>CELLS<b>${p.ammo}</b></span><span>BELT<b>${p.potions}/${MAX_PACKS}</b></span>`;
   // equipment
   const gb=gearBonus(), prim = p ? p.guns[0] : itemById(loadLoadout().weapon).gun;
-  let eq='';
-  eq+=slotHTML('gear',0,0,'HELMET',inv.gear.helmet);
-  eq+=slotHTML('gear',1,0,'ARMOUR',inv.gear.armour,' tall');
-  eq+=slotHTML('gear',2,0,'BACKPACK',inv.gear.pack);
-  eq+=slotHTML('gear',3,0,'SIDEARM',inv.gear.sidearm,' wide');
-  eq+=`<div class="inv-slot wide prim${cur.area==='gear'&&cur.y===4?' sel':''}" onclick="invSlotTap('gear',4,0)"><span class="inv-slot-k">PRIMARY · LOADOUT</span><canvas class="inv-sc" data-gun="${prim}"></canvas></div>`;
+  let eq='<div class="inv-fig"><canvas id="invFig"></canvas></div>';
+  eq+=slotHTML('gear',0,0,'HELMET',inv.gear.helmet,' s-helm');
+  eq+=slotHTML('gear',1,0,'ARMOUR',inv.gear.armour,' tall s-armr');
+  eq+=slotHTML('gear',2,0,'BACKPACK',inv.gear.pack,' s-pack');
+  eq+=slotHTML('gear',3,0,'SIDEARM',inv.gear.sidearm,' wide s-side');
+  eq+=`<div class="inv-slot wide s-prim prim${cur.area==='gear'&&cur.y===4?' sel':''}" onclick="invSlotTap('gear',4,0)"><span class="inv-slot-k">PRIMARY · LOADOUT</span><canvas class="inv-sc" data-gun="${prim}"></canvas></div>`;
   $('invEquip').innerHTML=eq;
   $('invStats').innerHTML = p
     ? `<span>HP<b>${p.hp}/${p.maxHp}</b></span><span>DEF<b>${p.def}</b></span><span>ATK<b>${p.atk}</b></span>`
@@ -5298,6 +5354,7 @@ function renderInv(){
     }).join('') : '<div class="inv-none">Rescued allies appear here. Give them a helmet or armour to toughen them up.</div>';   // names from the fixed captive list
   }
   // icons
+  { const outfit = p ? p.outfit : itemById(loadLoadout().outfit).outfit; paintFigure($('invFig'), inv.gear, outfit, prim); }
   document.querySelectorAll('#invScreen canvas.inv-it').forEach(c=>{ const e=areaList(c.dataset.a)[+c.dataset.i]; paintIcon(c, e.id); });
   document.querySelectorAll('#invScreen canvas.inv-sc').forEach(c=>{ if(c.dataset.gun) paintGun(c, c.dataset.gun); else paintIcon(c, c.dataset.id); });
   document.querySelectorAll('#invScreen canvas.inv-ghost').forEach(c=>paintIcon(c, held.id));
@@ -5321,6 +5378,142 @@ function renderInv(){
   const acts=invActions(held?null:ci), keys=['X','Y'];
   $('invActs').innerHTML = acts.slice(0,2).map((a,i)=>`<button class="menu-btn inv-act" onclick="invAction(${i})"><span class="hint-pad pbtn" data-pad="${keys[i]}">${keys[i]}</span><span class="hint-kb kbd">${i?'Q':'E'}</span> ${a.label}</button>`).join('')
     + (acts[2] ? `<button class="menu-btn inv-act" onclick="invAction(2)">${acts[2].label}</button>` : '');
+}
+// ── the standing figure on the pack screen: wears what you equip ──
+function drawFigure(g, W, H, gear, outfitKey, primKey){
+  const o=COSTUMES[outfitKey] || COSTUMES.warden;
+  const k=Math.min(W/110, H/250);
+  g.save();
+  g.translate(W/2-55*k, H-250*k); g.scale(k,k);
+  const lin=(x0,y0,x1,y1,stops)=>{ const gr=g.createLinearGradient(x0,y0,x1,y1); stops.forEach(([p,c])=>gr.addColorStop(p,c)); return gr; };
+  const P=(pts)=>{ g.beginPath(); pts.forEach((p,i)=> p.length===2 ? (i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])) : g.quadraticCurveTo(p[0],p[1],p[2],p[3])); g.closePath(); };
+  const cx=55;
+  const limb=(x0,y0,x1,y1,w0,w1,fill)=>{ const dx=x1-x0, dy=y1-y0, l=Math.hypot(dx,dy)||1, nx=-dy/l, ny=dx/l;
+    g.fillStyle=fill; g.beginPath(); g.moveTo(x0+nx*w0/2,y0+ny*w0/2);
+    g.quadraticCurveTo((x0+x1)/2+nx*(w0+w1)/3.4,(y0+y1)/2+ny*(w0+w1)/3.4, x1+nx*w1/2,y1+ny*w1/2);
+    g.arc(x1,y1,w1/2,Math.atan2(ny,nx),Math.atan2(ny,nx)+Math.PI);
+    g.quadraticCurveTo((x0+x1)/2-nx*(w0+w1)/3.4,(y0+y1)/2-ny*(w0+w1)/3.4, x0-nx*w0/2,y0-ny*w0/2);
+    g.arc(x0,y0,w0/2,Math.atan2(-ny,-nx),Math.atan2(-ny,-nx)+Math.PI); g.closePath(); g.fill(); };
+  // ground shadow and a faint back light
+  const bl=g.createRadialGradient(cx,120,10,cx,120,120); bl.addColorStop(0,'rgba(0,229,245,0.07)'); bl.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=bl; g.fillRect(-20,0,150,250);
+  g.fillStyle='rgba(0,0,0,0.55)'; g.beginPath(); g.ellipse(cx,242,30,5,0,0,Math.PI*2); g.fill();
+  const pack=ITEMS[gear.pack], side=ITEMS[gear.sidearm], arm=ITEMS[gear.armour], helm=ITEMS[gear.helmet];
+  const longSide = side && GUNS[side.gun] && side.gun!=='pulse';
+  // a long sidearm is slung across the back, its barrel showing over the shoulder
+  if(longSide){ g.save(); g.translate(cx+6,70); g.rotate(-1.05); drawGunSide(g, side.gun, 64, 24); g.restore(); }
+  // backpack, peeking out behind the shoulders and hips
+  if(pack){
+    const pw = pack.id==='p_ruck' ? 30 : pack.id==='p_field' ? 27 : 24, ph = pack.id==='p_ruck' ? 74 : pack.id==='p_field' ? 64 : 52;
+    const pc = pack.id==='p_satchel' ? ['#a48c5c','#4e4026'] : pack.id==='p_field' ? ['#66724a','#2e351c'] : ['#5a4630','#241a10'];
+    g.fillStyle=lin(0,52,0,52+ph,[[0,pc[0]],[1,pc[1]]]);
+    g.beginPath(); g.roundRect ? g.roundRect(cx-pw,50,pw*2,ph,9) : g.rect(cx-pw,50,pw*2,ph); g.fill();
+    if(pack.id==='p_ruck'){ g.strokeStyle='#7c8188'; g.lineWidth=2.4; g.beginPath(); g.moveTo(cx-pw-2,46); g.lineTo(cx-pw-2,50+ph); g.moveTo(cx+pw+2,46); g.lineTo(cx+pw+2,50+ph); g.moveTo(cx-pw-2,46); g.lineTo(cx+pw+2,46); g.stroke();
+      g.fillStyle='#3a5a3a'; g.beginPath(); g.ellipse(cx,44,pw-4,5,0,0,Math.PI*2); g.fill(); }
+  }
+  // cloak from the outfit, hanging behind
+  g.fillStyle=lin(0,50,0,215,[[0,o.cloak],[1,'rgba(0,0,0,0.9)']]);
+  P([[cx-22,52],[cx-34,140,cx-30,214],[cx+30,214],[cx+34,140,cx+22,52]]); g.fill();
+  // legs: shaped thighs and calves in a relaxed stance, knee pads, cargo pockets, then boots
+  [-1,1].forEach(sx=>{
+    const X=v=>cx+sx*v;
+    g.fillStyle=lin(X(22),0,X(1),0,[[0,'#121316'],[0.45,o.arm],[1,'#18191c']]);
+    g.beginPath(); g.moveTo(X(21),116); g.quadraticCurveTo(X(25),142,X(19),170); g.quadraticCurveTo(X(21),190,X(17),220);
+    g.lineTo(X(7),221); g.quadraticCurveTo(X(5),192,X(6),172); g.quadraticCurveTo(X(2),146,X(1),126); g.closePath(); g.fill();
+    g.strokeStyle='rgba(0,0,0,0.45)'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(X(18),150); g.quadraticCurveTo(X(12),156,X(6),152); g.moveTo(X(17),196); g.quadraticCurveTo(X(12),200,X(8),197); g.stroke();
+    g.fillStyle='rgba(0,0,0,0.32)'; g.beginPath(); g.roundRect ? g.roundRect(X(sx>0?22:12)-0,136,10,15,2) : g.rect(X(22),136,10,15); g.fill();
+    g.fillStyle=lin(X(18),164,X(6),180,[[0,'#50555c'],[1,'#1c1e22']]); g.beginPath(); g.ellipse(X(12.5),174,7,8,0,0,Math.PI*2); g.fill();
+    g.strokeStyle='rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(X(12.5),173,5,6,0,3.6,5.2); g.stroke();
+    // boot
+    g.fillStyle=lin(0,214,0,240,[[0,'#2a2018'],[1,'#0e0a07']]);
+    g.beginPath(); g.moveTo(X(18),216); g.lineTo(X(6),216); g.quadraticCurveTo(X(4),232,X(3),236); g.lineTo(X(20),238); g.quadraticCurveTo(X(21),228,X(18),216); g.closePath(); g.fill();
+    g.fillStyle='#070605'; g.fillRect(Math.min(X(2),X(21)),236,19,4);
+    g.strokeStyle='rgba(255,255,255,0.07)'; g.lineWidth=0.8; g.beginPath(); for(let y=220;y<232;y+=3){ g.moveTo(X(15),y); g.lineTo(X(9),y+1); } g.stroke();
+  });
+  // torso: undershirt in the outfit's colour
+  g.fillStyle=lin(cx-24,0,cx+24,0,[[0,o.torso[1]],[0.45,o.torso[0]],[1,o.torso[1]]]);
+  P([[cx-23,50],[cx-26,90,cx-18,120],[cx+18,120],[cx+26,90,cx+23,50],[cx,44]]); g.fill();
+  // belt with a pouch, and a holstered sidearm on the right thigh
+  g.fillStyle='#2a2018'; g.fillRect(cx-19,114,38,7); g.fillStyle='#a88a4a'; g.fillRect(cx-3,114.5,6,6); g.fillStyle='#2a2018'; g.fillRect(cx-1.5,116,3,3);
+  g.fillStyle='#3a3226'; g.beginPath(); g.roundRect ? g.roundRect(cx+8,115,9,10,2) : g.rect(cx+8,115,9,10); g.fill();
+  if(side && !longSide){
+    g.fillStyle='#1c1a18'; P([[cx-24,120],[cx-12,120],[cx-11,150],[cx-23,150]]); g.fill();
+    g.fillStyle='#2c3036'; g.fillRect(cx-21,113,8,10);
+    g.fillStyle=(GUNS[side.gun]||GUNS.pulse).color; g.fillRect(cx-20,115,1.4,5);
+    g.strokeStyle='#1c1a18'; g.lineWidth=2.2; g.beginPath(); g.moveTo(cx-20,150); g.lineTo(cx-15,158); g.stroke();
+  }
+  // body armour over the shirt
+  if(arm){
+    g.save(); const aw=50, ah=75; g.translate(cx-aw/2, 84-ah/2); drawItemIcon(g, arm.id, aw, ah); g.restore();
+  } else {
+    g.strokeStyle='rgba(0,0,0,0.35)'; g.lineWidth=1; g.beginPath(); g.moveTo(cx-14,58); g.lineTo(cx+12,108); g.stroke();
+  }
+  // pack straps over the shoulders
+  if(pack){
+    g.strokeStyle='#2a2116'; g.lineWidth=4.2; g.lineCap='round';
+    g.beginPath(); g.moveTo(cx-13,48); g.quadraticCurveTo(cx-19,72,cx-21,96); g.moveTo(cx+13,48); g.quadraticCurveTo(cx+19,72,cx+21,96); g.stroke();
+    g.fillStyle='#8a8f96'; g.fillRect(cx-21,74,5,3); g.fillRect(cx+16,74,5,3);
+  }
+  // shoulders (outfit plate)
+  [-1,1].forEach(sx=>{ g.fillStyle=lin(cx+sx*28,46,cx+sx*20,62,[[0,o.plate[0]],[1,o.plate[1]]]);
+    g.beginPath(); g.ellipse(cx+sx*25,54,9,7,sx*0.35,0,Math.PI*2); g.fill();
+    if(o.trim){ g.strokeStyle=o.trim; g.lineWidth=1; g.stroke(); } });
+  // arms holding the main gun across the body: hands on the grip and the fore-grip
+  const gk=primKey||'pulse', pistol = gk==='pulse', gbw = pistol ? 48 : 96, gbh = pistol ? 26 : 32, gang = pistol ? -0.35 : -0.55;
+  const gx=cx+(pistol?4:2), gy=pistol?100:97, gL=gbw*0.88, gx0=-gL/2;
+  const toW=(lx,ly)=>[gx+lx*Math.cos(gang)-ly*Math.sin(gang), gy+lx*Math.sin(gang)+ly*Math.cos(gang)];
+  const grip=toW(gx0+gL*(pistol?0.28:0.34), pistol?10:9), fore=toW(gx0+gL*(pistol?0.5:0.68), pistol?4:-1);
+  const sleeve=lin(cx-30,0,cx+30,0,[[0,o.torso[1]],[0.5,o.torso[0]],[1,o.torso[1]]]);
+  const eR=[cx-30,94], eL=[cx+32,84];
+  limb(cx-25,57,eR[0],eR[1],12,9.5,sleeve);
+  limb(cx+25,57,eL[0],eL[1],12,9.5,sleeve);
+  g.save(); g.translate(gx,gy); g.rotate(gang); drawGunSide(g, gk, gbw, gbh); g.restore();
+  const fa=lin(0,80,0,120,[[0,o.arm],[1,'#141518']]);
+  limb(eR[0],eR[1],grip[0],grip[1],9.5,7,fa);
+  limb(eL[0],eL[1],fore[0],fore[1],9.5,7,fa);
+  // gloves with a knuckle highlight
+  [grip,fore].forEach(([x,y])=>{ g.fillStyle=lin(x-4,y-4,x+4,y+4,[[0,'#2e2f34'],[1,'#0c0c0e']]); g.beginPath(); g.ellipse(x,y,4.6,4.1,gang,0,Math.PI*2); g.fill();
+    g.fillStyle='rgba(255,255,255,0.12)'; g.fillRect(x-2.5,y-3,4,1); });
+  // elbow pads
+  [eR,eL].forEach(([x,y])=>{ g.fillStyle='#24262a'; g.beginPath(); g.ellipse(x,y,5.2,4.4,0,0,Math.PI*2); g.fill(); });
+  // neck and head: a dark balaclava with goggles, the outfit's visor colour on the lenses
+  g.fillStyle=lin(cx-8,0,cx+8,0,[[0,'#141518'],[0.5,'#2a2c31'],[1,'#141518']]); g.beginPath(); g.moveTo(cx-8,50); g.lineTo(cx-7,36); g.lineTo(cx+7,36); g.lineTo(cx+8,50); g.closePath(); g.fill();
+  g.fillStyle='#1a1b1f'; g.beginPath(); g.ellipse(cx,49,11,3.5,0,0,Math.PI*2); g.fill();
+  g.fillStyle=lin(cx-12,10,cx+12,44,[[0,'#3a3d42'],[1,'#141518']]);
+  g.beginPath(); g.ellipse(cx,26.5,12,15,0,0,Math.PI*2); g.fill();
+  g.strokeStyle='rgba(255,255,255,0.06)'; g.lineWidth=1; g.beginPath(); g.ellipse(cx,26.5,12,15,0,3.8,5.4); g.stroke();
+  g.fillStyle='#0c0d10'; g.beginPath(); g.roundRect ? g.roundRect(cx-10,21,20,7.5,3.5) : g.rect(cx-10,21,20,7.5); g.fill();
+  g.save(); g.shadowColor=o.visor; g.shadowBlur=6; g.fillStyle=o.visor; g.globalAlpha=0.85;
+  g.beginPath(); g.ellipse(cx-4.6,24.8,3.6,2.4,0,0,Math.PI*2); g.ellipse(cx+4.6,24.8,3.6,2.4,0,0,Math.PI*2); g.fill(); g.restore();
+  g.fillStyle='rgba(255,255,255,0.6)'; g.fillRect(cx-6.5,23.4,1.6,1); g.fillRect(cx+2.7,23.4,1.6,1);
+  // helmet
+  if(helm){
+    if(helm.id==='h_cowl'){
+      g.fillStyle=lin(cx-15,6,cx+15,50,[[0,'#7a5634'],[1,'#33220f']]);
+      P([[cx-15,44],[cx-18,6,cx,6],[cx+18,6,cx+15,44],[cx+9,46],[cx+12,22,cx,20],[cx-12,22,cx-9,46]]); g.fill();
+      g.strokeStyle='rgba(30,18,8,0.7)'; g.setLineDash([2,2]); g.lineWidth=0.9; g.beginPath(); g.moveTo(cx,7); g.lineTo(cx,19); g.stroke(); g.setLineDash([]);
+    } else if(helm.id==='h_sallet'){
+      g.fillStyle=lin(cx-14,8,cx+14,30,[[0,'#b2b9c2'],[1,'#4a5058']]);
+      g.beginPath(); g.ellipse(cx,20,14,13,0,Math.PI,0); g.lineTo(cx+15,23); g.lineTo(cx-15,23); g.closePath(); g.fill();
+      g.fillStyle='#2a2d32'; g.fillRect(cx-15,22,30,3);
+      g.strokeStyle='rgba(255,255,255,0.45)'; g.lineWidth=1.2; g.beginPath(); g.ellipse(cx-2,18,10,9,0,3.5,4.6); g.stroke();
+      g.fillStyle='#d0d4da'; g.beginPath(); g.arc(cx-12,19,1.2,0,Math.PI*2); g.arc(cx+12,19,1.2,0,Math.PI*2); g.fill();
+    } else {
+      g.fillStyle=lin(cx-14,8,cx+14,46,[[0,'#d2d8e0'],[1,'#5a6068']]);
+      g.beginPath(); g.roundRect ? g.roundRect(cx-13.5,8,27,38,7) : g.rect(cx-13.5,8,27,38); g.fill();
+      g.fillStyle='#0c0d10'; g.fillRect(cx-10.5,23,21,3); g.fillRect(cx-1.4,23,2.8,14);
+      g.fillStyle='#c9a14a'; g.fillRect(cx-13.5,8,27,3); g.fillRect(cx-1.5,11,3,10);
+      g.save(); g.shadowColor=o.visor; g.shadowBlur=5; g.fillStyle=o.visor; g.globalAlpha=0.7; g.fillRect(cx-9,23.8,7,1.4); g.fillRect(cx+2,23.8,7,1.4); g.restore();
+      g.fillStyle='#0c0d10'; for(let i=0;i<3;i++){ g.fillRect(cx-7,30+i*4,1.6,1.6); g.fillRect(cx+5.4,30+i*4,1.6,1.6); }
+    }
+  }
+  g.restore();
+}
+function paintFigure(c, gear, outfit, prim){
+  const r=c.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2), w=Math.max(8,Math.round(r.width*dpr)), h=Math.max(8,Math.round(r.height*dpr));
+  c.width=w; c.height=h; const g=c.getContext('2d'); g.clearRect(0,0,w,h);
+  drawFigure(g, w, h, gear, outfit, prim);
 }
 function paintIcon(c, id){
   const r=c.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2), w=Math.max(8,Math.round(r.width*dpr)), h=Math.max(8,Math.round(r.height*dpr));
