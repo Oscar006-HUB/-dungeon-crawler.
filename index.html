@@ -348,7 +348,7 @@
   }
   .xp-text { font-size: 10px; color: var(--dim); flex-shrink:0; min-width: 52px; text-align:right; }
 
-  .stat-chips { display:grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+  .stat-chips { display:grid; grid-template-columns: repeat(6, auto); gap: 6px; }
   .chip {
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     min-width: 54px; padding: 5px 8px;
@@ -589,10 +589,55 @@
   .go-actions { display:flex; flex-direction:column; align-items:center; gap: 10px; width: 100%; }
   .go-actions .ghost-btn { min-width: 220px; }
 
+  /* ─── INTERACTION UI ─── */
+  .chip.belt .chip-val { color: var(--neon-green); text-shadow: 0 0 8px rgba(57,255,20,0.6); }
+  #prompt {
+    position:absolute; left:50%; bottom:12px; transform: translateX(-50%);
+    display:none; align-items:center; gap:8px;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(5,5,12,0.88); border: 1px solid rgba(255,234,0,0.5);
+    box-shadow: 0 0 18px rgba(255,234,0,0.25);
+    font-family: var(--font-head); font-size: 11px; letter-spacing: 1px; color: var(--text);
+    line-height: 1; white-space: nowrap; pointer-events:none;
+  }
+  #prompt.on { display:flex; animation: msgIn .2s ease; }
+  #dpad-center {
+    pointer-events: auto; cursor: pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-head); font-size: 9px; letter-spacing: 1px; color: var(--neon-yellow);
+    border-color: rgba(255,234,0,0.35); background: rgba(255,234,0,0.06);
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+    transition: transform .06s, background .08s;
+  }
+  #dpad-center.pressed { transform: scale(0.88); background: rgba(255,234,0,0.25); box-shadow: 0 0 18px rgba(255,234,0,0.5); }
+  #touchActions { display:flex; flex-direction:column; gap:8px; }
+  .act-btn {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    width: 64px; height: 52px; border-radius: 12px;
+    background: rgba(57,255,20,0.06); border: 1.5px solid rgba(57,255,20,0.35);
+    color: var(--neon-green); font-size: 16px; cursor:pointer;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+    transition: transform .06s, background .08s;
+  }
+  .act-btn span { font-family: var(--font-head); font-size: 8px; letter-spacing: 1px; }
+  .act-btn.wait { background: rgba(170,136,255,0.06); border-color: rgba(170,136,255,0.4); color: var(--neon-purple); }
+  .act-btn.pressed { transform: scale(0.9); background: rgba(57,255,20,0.22); }
+  @media (hover: hover) and (pointer: fine) { .act-btn { width: 56px; height: 40px; } }
+  .dlg-icon { font-size: 30px; color: var(--neon-yellow); text-shadow: 0 0 16px var(--neon-yellow); line-height:1; }
+  .dlg-title { font-family: var(--font-head); font-size: 14px; letter-spacing: 4px; color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+  .dlg-text { font-size: 13px; line-height: 1.7; color: var(--text); margin: 4px 0 8px; }
+
+  .act-btn.fire { width: 72px; height: 60px; font-size: 20px; background: rgba(255,0,128,0.10); border-color: rgba(255,0,128,0.5); color: var(--neon-pink); box-shadow: 0 0 14px rgba(255,0,128,0.25); }
+  .act-btn.fire.pressed { background: rgba(255,0,128,0.35); }
+  .chip.gun { border-color: rgba(255,0,128,0.4); background: rgba(255,0,128,0.06); min-width: 70px; }
+  .chip.gun .chip-val { color: var(--neon-pink); text-shadow: 0 0 8px rgba(255,0,128,0.7); }
+  .chip.gun.low .chip-val { animation: pulse 0.8s infinite; }
+  #mapCanvas { cursor: crosshair; }
+
   /* ─── RESPONSIVE ─── */
   @media (max-width: 720px) {
     #hud { grid-template-columns: 1fr auto; }
-    .stat-chips { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(4, 1fr); }
+    .stat-chips { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, 1fr); }
     .hud-actions { grid-column: 2; grid-row: 1; }
     .chip { min-width: 0; }
     .action-hints { display:none; }
@@ -631,7 +676,7 @@
     <div class="tab-panel active" id="playPanel">
       <button class="start-btn" onclick="startGame()">Descend into the crypt</button>
       <div class="controls-hint">
-        Bump enemies to attack · Collect loot · Find stairs to go deeper<br>
+        Shoot or bump enemies · Open crates &amp; grab packs · Find stairs to go deeper<br>
         Kill everything. Survive as long as you can.
       </div>
       <div class="best-run" id="bestRun"></div>
@@ -656,7 +701,7 @@
 
       <div class="about-section">
         <div class="about-section-title">⚔️ How To Play</div>
-        <p>Move through procedurally generated rooms. When you walk into an enemy you <strong style="color:var(--neon-pink)">automatically attack</strong> them. Enemies fight back on their turn. Find loot, level up, and descend deeper using the glowing stairs. Each floor gets harder — enemies are stronger, more numerous, but also worth more XP.</p>
+        <p>Move through procedurally generated rooms. Shoot enemies from range with your gun, or walk into them to <strong style="color:var(--neon-pink)">strike up close</strong>. Guns need energy cells, so pick up every one you see. Enemies fight back on their turn. Find loot, level up, and descend deeper using the glowing stairs. Each floor gets harder — enemies are stronger, more numerous, but also worth more XP.</p>
       </div>
 
       <div class="about-section">
@@ -690,6 +735,13 @@
               <div class="enemy-desc">Deadly cloaked predator. High ATK, appears on deep floors.</div>
             </div>
           </div>
+          <div class="enemy-card">
+            <div class="enemy-icon" style="background:rgba(255,34,85,0.1)">◆</div>
+            <div class="enemy-info">
+              <div class="enemy-name">DRONE</div>
+              <div class="enemy-desc">Hovering turret from floor 2. Shoots you from range. Break its line of sight.</div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -697,7 +749,7 @@
         <div class="about-section-title">🎒 Items</div>
         <div class="item-row">
           <span class="item-icon">⚡</span>
-          <div class="item-text"><strong>Charge Pack (Potion)</strong> — Restores 8–15 HP. Walk into it to pick up.</div>
+          <div class="item-text"><strong>Charge Pack (Potion)</strong> — Goes on your belt (holds 5). Drink it any time to restore 8–15 HP.</div>
         </div>
         <div class="item-row">
           <span class="item-icon">⚔️</span>
@@ -710,6 +762,30 @@
         <div class="item-row">
           <span class="item-icon">🪜</span>
           <div class="item-text"><strong>Stairs</strong> — Descend to the next floor. Located in the furthest room.</div>
+        </div>
+        <div class="item-row">
+          <span class="item-icon">🔋</span>
+          <div class="item-text"><strong>Energy Cell</strong> — Ammo for your gun (carry up to 30). Enemies sometimes drop them.</div>
+        </div>
+        <div class="item-row">
+          <span class="item-icon">⌁</span>
+          <div class="item-text"><strong>Guns</strong> — Pulse Pistol (start), Scatter Gun (splash damage), Rail Rifle (pierces every enemy in the line, 2 cells a shot).</div>
+        </div>
+        <div class="item-row">
+          <span class="item-icon">🧰</span>
+          <div class="item-text"><strong>Chest</strong> — Open it for loot. From floor 3, some chests are hungry Mimics…</div>
+        </div>
+        <div class="item-row">
+          <span class="item-icon">✦</span>
+          <div class="item-text"><strong>Shrine</strong> — Pray once to choose a blessing: full heal, +2 ATK, or +1 DEF &amp; +4 Max HP.</div>
+        </div>
+        <div class="item-row">
+          <span class="item-icon">✧</span>
+          <div class="item-text"><strong>Lost Spirit</strong> — A friendly ghost. Talk to it for a gift or a hint to the stairs.</div>
+        </div>
+        <div class="item-row">
+          <span class="item-icon">⚠</span>
+          <div class="item-text"><strong>Spike Trap</strong> — Hidden in the floor. Walk carefully and you may spot one before stepping on it.</div>
         </div>
       </div>
 
@@ -736,15 +812,31 @@
         </div>
         <div class="ctrl-row">
           <span class="key-badge"><span class="pbtn" data-pad="A">A</span></span>
-          <span class="ctrl-desc-text">Select in menus · start a run from the title</span>
+          <span class="ctrl-desc-text">Interact: open chests, pray at shrines, talk to spirits · select in menus</span>
         </div>
         <div class="ctrl-row">
           <span class="key-badge"><span class="pbtn" data-pad="B">B</span></span>
           <span class="ctrl-desc-text">Back · resume from pause</span>
         </div>
         <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="X">X</span></span>
+          <span class="ctrl-desc-text">Drink a charge pack from your belt</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="Y">Y</span></span>
+          <span class="ctrl-desc-text">Wait a turn (rest when no enemies are in sight)</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="RT">RT</span><span class="pbtn" data-pad="RB">RB</span></span>
+          <span class="ctrl-desc-text">Fire at your target</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="LT">LT</span><span class="pbtn" data-pad="LB">LB</span><span class="pbtn">R-stick</span></span>
+          <span class="ctrl-desc-text">Switch target · flick the right stick toward an enemy to aim at it</span>
+        </div>
+        <div class="ctrl-row">
           <span class="key-badge"><span class="pbtn" data-pad="LB">LB</span><span class="pbtn" data-pad="RB">RB</span></span>
-          <span class="ctrl-desc-text">Switch title tabs · right stick scrolls this page</span>
+          <span class="ctrl-desc-text">Title screen: switch tabs · right stick scrolls this page</span>
         </div>
         <p style="font-size:11px;opacity:.7;margin-top:8px;line-height:1.6">Works with Xbox, PlayStation and most USB/Bluetooth pads in Chrome, Edge and Firefox. Press any button once after plugging in so the browser wakes the pad.</p>
       </div>
@@ -763,6 +855,26 @@
           <span class="key-badge"><span class="kbd">Esc</span><span class="kbd">P</span></span>
           <span class="ctrl-desc-text">Pause menu</span>
         </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">E</span><span class="kbd">Space</span></span>
+          <span class="ctrl-desc-text">Interact with the chest, shrine or spirit next to you</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">Q</span></span>
+          <span class="ctrl-desc-text">Drink a charge pack from your belt</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">R</span><span class="kbd">.</span></span>
+          <span class="ctrl-desc-text">Wait a turn (rest when no enemies are in sight)</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">F</span><span class="kbd">Click</span></span>
+          <span class="ctrl-desc-text">Fire at your target, or click any enemy on the map to shoot it</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">Tab</span></span>
+          <span class="ctrl-desc-text">Switch target</span>
+        </div>
       </div>
 
       <div class="about-section">
@@ -774,6 +886,10 @@
         <div class="ctrl-row">
           <span class="key-badge"><span class="kbd">SWIPE</span></span>
           <span class="ctrl-desc-text">Swipe on the map, or hold a D-pad button to keep moving</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">USE</span></span>
+          <span class="ctrl-desc-text">Centre of the D-pad interacts · FIRE, DRINK and WAIT buttons beside it · tap an enemy to shoot it</span>
         </div>
       </div>
 
@@ -821,8 +937,10 @@
       </div>
     </div>
     <div class="stat-chips">
+      <div class="chip gun" id="chipGun"><span class="chip-label" id="gunName">PULSE</span><span class="chip-val" id="ammoVal">12</span></div>
       <div class="chip atk" id="chipAtk"><span class="chip-label">ATK</span><span class="chip-val" id="atkVal">5</span></div>
       <div class="chip def" id="chipDef"><span class="chip-label">DEF</span><span class="chip-val" id="defVal">1</span></div>
+      <div class="chip belt" id="chipBelt"><span class="chip-label">PACKS</span><span class="chip-val" id="beltVal">1/5</span></div>
       <div class="chip" id="chipKills"><span class="chip-label">KILLS</span><span class="chip-val" id="killsVal">0</span></div>
       <div class="chip floor" id="chipFloor"><span class="chip-label">FLOOR</span><span class="chip-val" id="floorVal">1</span></div>
     </div>
@@ -835,6 +953,7 @@
     <canvas id="mapCanvas"></canvas>
     <div class="stage-vignette"></div>
     <div id="hurtFlash"></div>
+    <div id="prompt"></div>
     <div id="floorBanner"><div class="fb-small">ENTERING</div><div class="fb-big" id="floorBannerText">FLOOR 1</div></div>
   </div>
 
@@ -843,10 +962,18 @@
   <div id="controlsRow">
     <div class="action-hints">
       <span class="h hint-kb"><span class="kbd">WASD</span><span class="kbd">↑←↓→</span> move</span>
+      <span class="h hint-kb"><span class="kbd">F</span> fire</span>
+      <span class="h hint-kb"><span class="kbd">E</span> use</span>
+      <span class="h hint-kb"><span class="kbd">Q</span> drink</span>
+      <span class="h hint-kb"><span class="kbd">R</span> wait</span>
       <span class="h hint-kb"><span class="kbd">Esc</span> pause</span>
       <span class="h hint-pad"><span class="pbtn">D-pad</span><span class="pbtn">L-stick</span> move</span>
+      <span class="h hint-pad"><span class="pbtn" data-pad="RT">RT</span> fire</span>
+      <span class="h hint-pad"><span class="pbtn" data-pad="A">A</span> use</span>
+      <span class="h hint-pad"><span class="pbtn" data-pad="X">X</span> drink</span>
+      <span class="h hint-pad"><span class="pbtn" data-pad="Y">Y</span> wait</span>
       <span class="h hint-pad"><span class="pbtn" data-pad="START">START</span> pause</span>
-      <span class="h">Bump to attack · walk onto loot &amp; stairs</span>
+      <span class="h">Shoot or bump enemies · walk onto loot &amp; stairs</span>
     </div>
     <!-- D-PAD + MENU -->
     <div id="dpadWrap">
@@ -857,13 +984,18 @@
         <button class="dpad-btn" id="dpad-left"  aria-label="Left">
           <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div id="dpad-center"></div>
+        <button id="dpad-center" aria-label="Interact">USE</button>
         <button class="dpad-btn" id="dpad-right" aria-label="Right">
           <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
         <button class="dpad-btn" id="dpad-down"  aria-label="Down">
           <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
+      </div>
+      <div id="touchActions">
+        <button class="act-btn fire" id="actFire" aria-label="Fire">✦<span>FIRE</span></button>
+        <button class="act-btn" id="actDrink" aria-label="Drink charge pack">⚡<span>DRINK</span></button>
+        <button class="act-btn wait" id="actWait" aria-label="Wait a turn">⏳<span>WAIT</span></button>
       </div>
       <button id="quitBtn" onclick="openPause()">❚❚ MENU</button>
     </div>
@@ -900,11 +1032,33 @@
     <div class="cheat">
       <span class="k"><span class="kbd">WASD</span><span class="kbd">↑←↓→</span><span class="pbtn">D-pad</span><span class="pbtn">L-stick</span></span><span>Move · bump to attack</span>
       <span class="k"><span class="kbd">Esc</span><span class="pbtn" data-pad="START">START</span></span><span>Pause / resume</span>
+      <span class="k"><span class="kbd">E</span><span class="kbd">Space</span><span class="pbtn" data-pad="A">A</span></span><span>Interact</span>
+      <span class="k"><span class="kbd">F</span><span class="kbd">Tab</span><span class="pbtn" data-pad="RT">RT</span><span class="pbtn" data-pad="LT">LT</span></span><span>Fire · switch target</span>
+      <span class="k"><span class="kbd">Q</span><span class="pbtn" data-pad="X">X</span></span><span>Drink charge pack</span>
+      <span class="k"><span class="kbd">R</span><span class="pbtn" data-pad="Y">Y</span></span><span>Wait / rest</span>
     </div>
     <div class="overlay-foot">
       <span class="hint-pad"><span class="pbtn" data-pad="A">A</span> select</span>
       <span class="hint-pad"><span class="pbtn" data-pad="B">B</span> resume</span>
       <span class="hint-kb"><span class="kbd">↑</span><span class="kbd">↓</span> choose · <span class="kbd">Enter</span> select</span>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG (shrines, spirits) -->
+<div class="overlay" id="dialogOverlay" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="overlay-card">
+    <div class="dlg-icon" id="dlgIcon">✦</div>
+    <div class="dlg-title" id="dlgTitle"></div>
+    <div class="dlg-text" id="dlgText"></div>
+    <button class="menu-btn" id="dlgOpt0" onclick="dialogPick(0)"></button>
+    <button class="menu-btn" id="dlgOpt1" onclick="dialogPick(1)"></button>
+    <button class="menu-btn" id="dlgOpt2" onclick="dialogPick(2)"></button>
+    <button class="menu-btn" id="dlgOpt3" onclick="dialogPick(3)"></button>
+    <div class="overlay-foot">
+      <span class="hint-pad"><span class="pbtn" data-pad="A">A</span> choose</span>
+      <span class="hint-pad"><span class="pbtn" data-pad="B">B</span> leave</span>
+      <span class="hint-kb"><span class="kbd">↑</span><span class="kbd">↓</span> choose · <span class="kbd">Enter</span> select · <span class="kbd">Esc</span> leave</span>
     </div>
   </div>
 </div>
@@ -1033,6 +1187,23 @@ function makeEntity(type,x,y,props){
   return {id:nextId++, type, x, y, ...props};
 }
 
+const MAX_PACKS = 5;
+const MAX_AMMO = 30, RANGE = 8;
+const GUNS = {
+  pulse:   { name:'PULSE PISTOL', short:'PULSE',   dmg:3, cost:1, color:'#00f5ff', desc:'Reliable single shots.' },
+  scatter: { name:'SCATTER GUN',  short:'SCATTER', dmg:4, cost:1, color:'#ff6b00', splash:true, desc:'Splash damage hits enemies around your target.' },
+  rail:    { name:'RAIL RIFLE',   short:'RAIL',    dmg:6, cost:2, color:'#aa88ff', pierce:true, desc:'Pierces every enemy in the line. 2 cells a shot.' },
+};
+let aimId = null, fx = [];
+const SPIRIT_LINES = [
+  "I wandered these halls a hundred years ago. Rest, warrior, and listen.",
+  "You still breathe… how rare. The crypt rarely lets the living linger.",
+  "The deeper you go, the louder the dark becomes. Do you hear it too?",
+  "Not every chest wants to be opened, child. Some of them are hungry.",
+  "I lost my sword on the floor below. If you find it… keep it.",
+  "The shrines remember the old gods. Pray, and they may answer once.",
+];
+
 const ENEMY_TYPES = [
   {name:'WRAITH',   hp:6,  atk:3, def:0, xp:5,  color:C.enemy1, glyph:'W', speed:1},
   {name:'CRAWLER',  hp:10, atk:4, def:1, xp:8,  color:C.enemy2, glyph:'C', speed:1},
@@ -1047,7 +1218,7 @@ function spawnEntities(rooms, fl) {
   const numWeapons = rng(0,2);
   const numArmors  = rng(0,1);
 
-  const usedPositions = new Set();
+  const usedPositions = new Set([`${rooms[0].cx},${rooms[0].cy}`]); // keep the start tile clear
   const tryPlace = (x,y) => {
     const k=`${x},${y}`;
     if(usedPositions.has(k)||map[idx(x,y)]!==0) return false;
@@ -1073,6 +1244,33 @@ function spawnEntities(rooms, fl) {
     placeRandom(rooms,'armor',usedPositions,{bonus,glyph:'◈',name:`+${bonus} Plate`});
   }
 
+  // interactables
+  const nChests = rng(1,2) + (fl>=4 ? 1 : 0);
+  for(let i=0;i<nChests;i++) placeInterior(rooms,'chest',usedPositions,{opened:false, mimic: fl>=3 && Math.random()<0.2});
+  if(Math.random()<0.55) placeInterior(rooms,'shrine',usedPositions,{used:false});
+  if(fl===1 || Math.random()<0.4) placeInterior(rooms,'spirit',usedPositions,{line:SPIRIT_LINES[rng(0,SPIRIT_LINES.length-1)], gifted:false});
+  const nTraps = Math.min(2+fl, 9);
+  for(let i=0;i<nTraps;i++) placeRandom(rooms,'trap',usedPositions,{revealed:false});
+  entities = entities.filter(e=>!(e.type==='trap' && Math.abs(e.x-rooms[0].cx)+Math.abs(e.y-rooms[0].cy)<=1));
+
+  // ammo & guns
+  for(let i=0,n=rng(1,3);i<n;i++) placeRandom(rooms,'ammo',usedPositions,{amount:rng(5,9)});
+  if(fl>=2 && Math.random()<0.25) placeRandom(rooms,'gun',usedPositions,{gun: Math.random()<0.5?'scatter':'rail'});
+  // drones (ranged enemies) from floor 2
+  if(fl>=2){
+    const nd=Math.min(1+Math.floor((fl-2)/2),3);
+    for(let i=0;i<nd;i++){
+      for(let a=0;a<40;a++){
+        const room=rooms[rng(1,rooms.length-1)];
+        const x=rng(room.x+1,room.x+room.w-2), y=rng(room.y+1,room.y+room.h-2);
+        if(tryPlace(x,y)){
+          entities.push(makeEntity('enemy',x,y,{name:'DRONE', maxHp:8+fl, hp:8+fl, atk:2+fl, def:0, xp:12, color:'#ff2255', glyph:'D', speed:1, ranged:true, cd:0}));
+          break;
+        }
+      }
+    }
+  }
+
   // enemies
   for(let i=0;i<numEnemies;i++){
     const tidx=Math.min(Math.floor(rng(0,fl)), ENEMY_TYPES.length-1);
@@ -1090,6 +1288,21 @@ function spawnEntities(rooms, fl) {
         }));
         break;
       }
+    }
+  }
+}
+
+// Place away from room edges so a solid object never plugs a corridor entrance.
+function placeInterior(rooms, type, used, props){
+  for(let attempt=0;attempt<80;attempt++){
+    const room=rooms[rng(0,rooms.length-1)];
+    const x=rng(room.x+1,room.x+room.w-2);
+    const y=rng(room.y+1,room.y+room.h-2);
+    const k=`${x},${y}`;
+    if(!used.has(k)&&map[idx(x,y)]===0){
+      used.add(k);
+      entities.push(makeEntity(type,x,y,props));
+      return;
     }
   }
 }
@@ -1114,11 +1327,11 @@ function startGame() {
   blurActive();
   Menu.clear();
   showScreen('gameScreen');
-  floor=1; messages=[]; lastStats={};
+  floor=1; messages=[]; lastStats={}; aimId=null; fx=[];
   player = {
     x:2, y:2, hp:20, maxHp:20,
     atk:5, def:1, xp:0, lvl:1, kills:0,
-    xpNeeded:20
+    xpNeeded:20, potions:1, ammo:12, gun:'pulse'
   };
   document.body.classList.add('game-active');
   loadFloor();
@@ -1556,6 +1769,186 @@ function drawStairs(px, py){
   ctx.restore();
 }
 
+// Chest — wooden, gold bands
+function drawChest(tx, ty, opened){
+  const x=tx*T, y=ty*T;
+  ctx.save();
+  ctx.shadowBlur=opened?0:10; ctx.shadowColor='#ffaa00';
+  ctx.fillStyle='#5a3311'; ctx.fillRect(x+3,y+9,T-6,T-12);
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#ffcc44'; ctx.fillRect(x+3,y+T-5,T-6,2);
+  if(opened){
+    ctx.fillStyle='#1a0d04'; ctx.fillRect(x+4,y+9,T-8,4);
+    ctx.fillStyle='#7a4a1c'; ctx.fillRect(x+3,y+3,T-6,5);
+    ctx.fillStyle='#ffcc44'; ctx.fillRect(x+3,y+3,T-6,1);
+  } else {
+    ctx.fillStyle='#7a4a1c'; ctx.fillRect(x+3,y+5,T-6,5);
+    ctx.fillStyle='#ffcc44'; ctx.fillRect(x+3,y+5,T-6,1); ctx.fillRect(x+3,y+9,T-6,1);
+    ctx.fillRect(x+T/2-2,y+9,4,4);
+    ctx.fillStyle='#331a00'; ctx.fillRect(x+T/2-1,y+11,2,1);
+  }
+  ctx.restore();
+}
+
+// Mimic — a chest with teeth
+function drawMimic(px, py, hp, maxHp){
+  const x=px, y=py;
+  const chomp=Math.sin(flashTimer*0.25)>0?1:0;
+  ctx.save();
+  ctx.shadowBlur=12; ctx.shadowColor='#ff5500';
+  ctx.fillStyle='#5a3311'; ctx.fillRect(x+3,y+10,T-6,T-13);
+  ctx.fillStyle='#7a4a1c'; ctx.fillRect(x+3,y+3-chomp,T-6,5);
+  ctx.fillStyle='#2a0000'; ctx.fillRect(x+4,y+8-chomp,T-8,3+chomp);
+  ctx.fillStyle='#fff';
+  for(let i=0;i<4;i++){ ctx.fillRect(x+5+i*3,y+8-chomp,2,2); ctx.fillRect(x+6+i*3,y+10,2,2); }
+  ctx.fillStyle='#ff2200'; ctx.shadowBlur=8; ctx.shadowColor='#ff2200';
+  ctx.fillRect(x+5,y+4-chomp,2,2); ctx.fillRect(x+T-7,y+4-chomp,2,2);
+  ctx.shadowBlur=0;
+  drawHpBar(x,y,hp,maxHp,'#ffaa00');
+  ctx.restore();
+}
+
+// Shrine — stone pedestal with a floating orb
+function drawShrine(tx, ty, used){
+  const x=tx*T, y=ty*T;
+  const fl=0.7+0.3*Math.sin(flashTimer*0.08);
+  ctx.save();
+  ctx.fillStyle='#2a2a44'; ctx.fillRect(x+4,y+T-5,T-8,4);
+  ctx.fillStyle='#3a3a5c'; ctx.fillRect(x+6,y+10,T-12,T-15);
+  ctx.fillStyle='#4a4a70'; ctx.fillRect(x+5,y+9,T-10,2);
+  if(used){
+    ctx.fillStyle='#444455';
+    ctx.beginPath(); ctx.arc(x+T/2,y+6,3,0,Math.PI*2); ctx.fill();
+  } else {
+    ctx.shadowBlur=16*fl; ctx.shadowColor='#00f5ff';
+    ctx.fillStyle=`rgba(0,245,255,${0.6+0.4*fl})`;
+    ctx.beginPath(); ctx.arc(x+T/2,y+5+Math.sin(flashTimer*0.1),3.5,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Lost spirit — friendly floating ghost
+function drawSpirit(tx, ty){
+  const x=tx*T, y=ty*T+Math.sin(flashTimer*0.09)*1.5;
+  const fl=0.75+0.25*Math.sin(flashTimer*0.12);
+  ctx.save();
+  ctx.shadowBlur=14*fl; ctx.shadowColor='#39ff14';
+  ctx.fillStyle=`rgba(120,255,170,${0.55*fl})`;
+  ctx.beginPath();
+  ctx.moveTo(x+5,y+T-3);
+  ctx.bezierCurveTo(x+4,y+9,x+7,y+3,x+T/2,y+3);
+  ctx.bezierCurveTo(x+T-7,y+3,x+T-4,y+9,x+T-5,y+T-3);
+  ctx.lineTo(x+T-7,y+T-6); ctx.lineTo(x+T/2,y+T-3); ctx.lineTo(x+7,y+T-6);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#062';
+  ctx.fillRect(x+7,y+8,2,3); ctx.fillRect(x+T-9,y+8,2,3);
+  ctx.fillRect(x+T/2-1,y+13,2,1);
+  ctx.restore();
+}
+
+// Spike trap — only drawn once spotted
+function drawTrap(tx, ty){
+  const x=tx*T, y=ty*T;
+  ctx.save();
+  ctx.fillStyle='rgba(255,60,60,0.10)'; ctx.fillRect(x+2,y+2,T-4,T-4);
+  ctx.strokeStyle='rgba(255,80,80,0.45)'; ctx.lineWidth=1; ctx.strokeRect(x+2.5,y+2.5,T-5,T-5);
+  ctx.fillStyle='#b0b0c8';
+  [[5,6],[12,6],[5,13],[12,13]].forEach(([sx,sy])=>{
+    ctx.beginPath(); ctx.moveTo(x+sx,y+sy+3); ctx.lineTo(x+sx+1.5,y+sy-1); ctx.lineTo(x+sx+3,y+sy+3); ctx.closePath(); ctx.fill();
+  });
+  ctx.restore();
+}
+
+// Energy cell — glowing battery
+function drawAmmo(tx, ty){
+  const x=tx*T, y=ty*T;
+  const fl=0.7+0.3*Math.sin(flashTimer*0.12);
+  ctx.save();
+  ctx.shadowBlur=10*fl; ctx.shadowColor='#00f5ff';
+  ctx.fillStyle='#0a2a33'; ctx.fillRect(x+6,y+5,8,12);
+  ctx.fillStyle='#88ffff'; ctx.fillRect(x+8,y+3,4,2);
+  ctx.fillStyle=`rgba(0,245,255,${0.6+0.4*fl})`; ctx.fillRect(x+7,y+9,6,7);
+  ctx.fillStyle='#002'; ctx.fillRect(x+9,y+10,2,1); ctx.fillRect(x+9,y+13,2,1);
+  ctx.restore();
+}
+
+// Gun pickup
+function drawGunPickup(tx, ty, key){
+  const x=tx*T, y=ty*T, g=GUNS[key]||GUNS.pulse;
+  ctx.save();
+  ctx.shadowBlur=12; ctx.shadowColor=g.color;
+  ctx.fillStyle='#22223a'; ctx.fillRect(x+3,y+7,T-5,5);
+  ctx.fillStyle=g.color; ctx.fillRect(x+3,y+7,T-5,1); ctx.fillRect(x+T-4,y+8,2,3);
+  ctx.fillStyle='#33334f'; ctx.fillRect(x+5,y+12,4,6);
+  if(key==='rail'){ ctx.fillStyle=g.color; ctx.fillRect(x+9,y+5,6,2); }
+  if(key==='scatter'){ ctx.fillStyle=g.color; ctx.fillRect(x+12,y+12,5,2); }
+  ctx.restore();
+}
+
+// Drone — hovering turret that shoots
+function drawDrone(px, py, hp, maxHp){
+  const x=px, y=py+Math.sin(flashTimer*0.15)*1.5;
+  ctx.save();
+  ctx.shadowBlur=10; ctx.shadowColor='#ff2255';
+  ctx.fillStyle='#24243a';
+  ctx.beginPath(); ctx.moveTo(x+T/2,y+3); ctx.lineTo(x+T-3,y+T/2); ctx.lineTo(x+T/2,y+T-5); ctx.lineTo(x+3,y+T/2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#ff2255'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='#ff2255';
+  ctx.beginPath(); ctx.arc(x+T/2,y+T/2-1,2.5,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(200,200,255,0.55)';
+  const spin=(flashTimer%4)<2?1:0;
+  ctx.fillRect(x+1+spin,y+3,5,1); ctx.fillRect(x+T-6-spin,y+3,5,1);
+  drawHpBar(px,py,hp,maxHp,'#ff2255');
+  ctx.restore();
+}
+
+// Target reticle on the aimed enemy
+function drawAim(){
+  if(!gameRunning||paused) return;
+  const t=currentAim(); if(!t) return;
+  const g=GUNS[player.gun];
+  const cx=t.x*T+T/2, cy=t.y*T+T/2, r=T*0.75+Math.sin(flashTimer*0.15)*1.5;
+  ctx.save();
+  ctx.strokeStyle=g.color; ctx.lineWidth=1.5; ctx.shadowBlur=8; ctx.shadowColor=g.color;
+  ctx.setLineDash([2,4]); ctx.globalAlpha=0.35;
+  ctx.beginPath(); ctx.moveTo(player.x*T+T/2,player.y*T+T/2); ctx.lineTo(cx,cy); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+  const k=5;
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{
+    ctx.beginPath();
+    ctx.moveTo(cx+sx*r,cy+sy*(r-k)); ctx.lineTo(cx+sx*r,cy+sy*r); ctx.lineTo(cx+sx*(r-k),cy+sy*r);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// Shots, sparks and damage numbers
+function drawFx(){
+  const now=performance.now();
+  fx=fx.filter(f=>now-f.t0<f.dur);
+  fx.forEach(f=>{
+    const p=Math.min(1,(now-f.t0)/f.dur);
+    ctx.save();
+    if(f.kind==='bolt'){
+      const x1=f.x1*T+T/2, y1=f.y1*T+T/2, x2=f.x2*T+T/2, y2=f.y2*T+T/2;
+      ctx.globalAlpha=1-p; ctx.strokeStyle=f.color; ctx.lineWidth=3; ctx.shadowBlur=14; ctx.shadowColor=f.color;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    } else if(f.kind==='spark'){
+      ctx.globalAlpha=1-p; ctx.strokeStyle=f.color; ctx.lineWidth=2; ctx.shadowBlur=10; ctx.shadowColor=f.color;
+      ctx.beginPath(); ctx.arc(f.x*T+T/2,f.y*T+T/2,3+p*9,0,Math.PI*2); ctx.stroke();
+    } else if(f.kind==='text'){
+      ctx.globalAlpha=1-p*p; ctx.fillStyle=f.color; ctx.shadowBlur=6; ctx.shadowColor='#000';
+      ctx.font='bold 11px Orbitron, sans-serif'; ctx.textAlign='center';
+      ctx.fillText(f.text,f.x*T+T/2,f.y*T-2-p*12);
+    }
+    ctx.restore();
+  });
+}
+
 function draw(){
   ctx.fillStyle=C.bg;
   ctx.fillRect(0,0,W,H);
@@ -1577,6 +1970,11 @@ function draw(){
     }
   }
 
+  // revealed traps sit under everything else
+  entities.forEach(e=>{
+    if(e.type==='trap' && e.revealed && visMap[idx(e.x,e.y)]===2) drawTrap(e.x,e.y);
+  });
+
   // entities
   entities.forEach(e=>{
     const v=visMap[idx(e.x,e.y)];
@@ -1587,11 +1985,18 @@ function draw(){
     else if(e.type==='potion')  drawPotion(e.x,e.y);
     else if(e.type==='weapon')  drawWeapon(e.x,e.y);
     else if(e.type==='armor')   drawArmor(e.x,e.y);
+    else if(e.type==='chest')   drawChest(e.x,e.y,e.opened);
+    else if(e.type==='shrine')  drawShrine(e.x,e.y,e.used);
+    else if(e.type==='spirit')  drawSpirit(e.x,e.y);
+    else if(e.type==='ammo')    drawAmmo(e.x,e.y);
+    else if(e.type==='gun')     drawGunPickup(e.x,e.y,e.gun);
     else if(e.type==='enemy'){
       if(e.name==='WRAITH')       drawWraith(px,py,e.hp,e.maxHp,e.color);
       else if(e.name==='CRAWLER') drawCrawler(px,py,e.hp,e.maxHp,e.color);
       else if(e.name==='GOLEM')   drawGolem(px,py,e.hp,e.maxHp,e.color);
       else if(e.name==='VAMPIRE') drawVampire(px,py,e.hp,e.maxHp,e.color);
+      else if(e.name==='MIMIC')   drawMimic(px,py,e.hp,e.maxHp);
+      else if(e.name==='DRONE')   drawDrone(px,py,e.hp,e.maxHp);
       else {
         // fallback
         ctx.fillStyle=e.color; ctx.font=`bold ${T-4}px monospace`;
@@ -1604,16 +2009,20 @@ function draw(){
 
   // player
   drawPlayer(player.x*T, player.y*T);
+  drawAim();
+  drawFx();
 }
 
 // ── COMBAT & MOVEMENT ─────────────────────────────────────────────────────────
+let lastDir=[0,1];
 function tryMove(dx,dy){
   if(!gameRunning||paused) return;
+  lastDir=[dx,dy];
   const nx=player.x+dx, ny=player.y+dy;
   if(!inBounds(nx,ny)||map[idx(nx,ny)]===1){ SFX.bump(); return; }
 
-  // check entity at target
-  const ent=entities.find(e=>e.x===nx&&e.y===ny);
+  // check entity at target (traps don't block — they bite)
+  const ent=entities.find(e=>e.x===nx&&e.y===ny&&e.type!=='trap');
   if(ent){
     if(ent.type==='enemy'){
       attackEnemy(ent);
@@ -1624,11 +2033,38 @@ function tryMove(dx,dy){
       floor++;
       loadFloor();
       return;
+    } else if(ent.type==='chest'){
+      openChest(ent); return;
+    } else if(ent.type==='shrine'){
+      useShrine(ent); return;
+    } else if(ent.type==='spirit'){
+      talkSpirit(ent); return;
     } else if(ent.type==='potion'){
-      const gained=Math.min(ent.heal, player.maxHp-player.hp);
-      player.hp+=gained;
-      SFX.loot();
-      addMsg(`Found a charge pack. Restored ${gained} HP.`,'loot');
+      if(player.potions<MAX_PACKS){
+        player.potions++;
+        SFX.loot();
+        addMsg(`Charge pack added to your belt (${player.potions}/${MAX_PACKS}).`,'loot');
+        entities=entities.filter(e=>e.id!==ent.id);
+      } else if(player.hp<player.maxHp){
+        const gained=Math.min(ent.heal, player.maxHp-player.hp);
+        player.hp+=gained;
+        SFX.loot();
+        addMsg(`Belt full, so you drink it. Restored ${gained} HP.`,'loot');
+        entities=entities.filter(e=>e.id!==ent.id);
+      } else {
+        addMsg('Belt full. The charge pack stays here for later.','info');
+      }
+    } else if(ent.type==='ammo'){
+      const got=Math.min(ent.amount, MAX_AMMO-player.ammo);
+      if(got<=0) addMsg('Ammo full. The energy cell stays here for later.','info');
+      else {
+        player.ammo+=got;
+        SFX.loot();
+        addMsg(`Picked up ${got} energy cells (${player.ammo}/${MAX_AMMO}).`,'loot');
+        entities=entities.filter(e=>e.id!==ent.id);
+      }
+    } else if(ent.type==='gun'){
+      takeGun(ent.gun);
       entities=entities.filter(e=>e.id!==ent.id);
     } else if(ent.type==='weapon'){
       player.atk+=ent.bonus;
@@ -1646,6 +2082,9 @@ function tryMove(dx,dy){
   player.x=nx; player.y=ny;
   SFX.step();
   computeFOV(player.x,player.y);
+  stepOnTrap();
+  if(!gameRunning) return;
+  revealTraps();
   enemyTurns();
   updateUI();
 }
@@ -1657,6 +2096,7 @@ function attackEnemy(e){
     SFX.kill();
     addMsg(`Slew ${e.name} for ${dmg} dmg. (+${e.xp} XP)`,'combat');
     entities=entities.filter(en=>en.id!==e.id);
+    maybeDrop(e);
     player.xp+=e.xp;
     player.kills++;
     checkLevelUp();
@@ -1680,6 +2120,7 @@ function enemyTurns(){
     if(!gameRunning) return;
     const v=visMap[idx(e.x,e.y)];
     if(v!==2) return; // only act if visible
+    if(e.ranged){ droneTurn(e); return; }
     const dist=Math.abs(e.x-player.x)+Math.abs(e.y-player.y);
     if(dist<=1&&dist>0){
       enemyAttack(e);
@@ -1695,7 +2136,7 @@ function enemyTurns(){
     for(const [mx,my] of moves){
       const nx=e.x+mx, ny=e.y+my;
       if(!inBounds(nx,ny)||map[idx(nx,ny)]===1) continue;
-      const blocked=entities.some(o=>o!==e&&o.x===nx&&o.y===ny);
+      const blocked=entities.some(o=>o!==e&&o.type!=='trap'&&o.x===nx&&o.y===ny);
       if(!blocked&&!(nx===player.x&&ny===player.y)){
         e.x=nx; e.y=ny; break;
       }
@@ -1725,7 +2166,7 @@ canvas.addEventListener('touchend',e=>{
   if(!touchStart||!gameRunning) return;
   const dx=e.changedTouches[0].clientX-touchStart.x;
   const dy=e.changedTouches[0].clientY-touchStart.y;
-  if(Math.abs(dx)<10&&Math.abs(dy)<10) return;
+  if(Math.abs(dx)<10&&Math.abs(dy)<10){ e.preventDefault(); tapCanvas(e.changedTouches[0].clientX, e.changedTouches[0].clientY); touchStart=null; return; }
   if(Math.abs(dx)>Math.abs(dy)) tryMove(dx>0?1:-1,0);
   else tryMove(0,dy>0?1:-1);
   touchStart=null;
@@ -1822,6 +2263,11 @@ const SFX = (function(){
   return {
     step()    { play(140,100,0.07,0.05,'sine'); },
     ui()      { play(520,760,0.05,0.04,'sine'); },
+    chest()   { play(300,600,0.12,0.12,'triangle'); setTimeout(()=>play(660,990,0.14,0.1,'sine'),90); },
+    shoot(k)  { if(k==='rail'){ play(1500,180,0.22,0.1,'sawtooth'); } else if(k==='scatter'){ noise(0.14,0.18,1100); play(320,110,0.12,0.1,'square'); } else { play(950,280,0.09,0.09,'square'); } },
+    empty()   { play(180,160,0.05,0.07,'square'); },
+    zap()     { play(700,180,0.15,0.08,'sawtooth'); },
+    spirit()  { play(880,660,0.3,0.06,'sine'); setTimeout(()=>play(990,740,0.3,0.05,'sine'),140); },
     bump()    { play(90,50,0.1,0.09,'square'); },
     hit()     { noise(0.09,0.13,400); play(200,90,0.1,0.11,'sawtooth'); },
     hurt()    { play(160,70,0.2,0.14,'sawtooth'); noise(0.14,0.09,250); },
@@ -1882,11 +2328,16 @@ function updateUI(){
   $('lvlVal').textContent = player.lvl;
   $('killsVal').textContent = player.kills;
   $('floorVal').textContent = floor;
+  $('beltVal').textContent = `${player.potions}/${MAX_PACKS}`;
+  $('gunName').textContent = GUNS[player.gun].short;
+  $('ammoVal').textContent = player.ammo;
+  $('chipGun').classList.toggle('low', player.ammo<=3);
+  updatePrompt();
   $('hpBarFill').style.width = `${Math.max(0, player.hp/player.maxHp*100)}%`;
   $('xpBarFill').style.width = `${Math.min(100, player.xp/player.xpNeeded*100)}%`;
   $('hud').classList.toggle('low-hp', player.hp>0 && player.hp/player.maxHp<=0.3);
-  const cur = { atk:player.atk, def:player.def, kills:player.kills, floor };
-  const chips = { atk:'chipAtk', def:'chipDef', kills:'chipKills', floor:'chipFloor' };
+  const cur = { atk:player.atk, def:player.def, kills:player.kills, floor, potions:player.potions };
+  const chips = { atk:'chipAtk', def:'chipDef', kills:'chipKills', floor:'chipFloor', potions:'chipBelt' };
   for(const k in cur){
     if(lastStats[k]!==undefined && cur[k]>lastStats[k]) retrigger($(chips[k]), 'bump');
     lastStats[k] = cur[k];
@@ -1966,11 +2417,14 @@ function openPause(){
 }
 function hidePause(){
   paused = false;
+  dialogOpen = false;
+  $('dialogOverlay').classList.remove('open');
   $('pauseOverlay').classList.remove('open');
   Menu.clear();
 }
 function closePause(){
   if(!paused) return;
+  if(dialogOpen){ closeDialog(); return; }
   hidePause();
   blurActive();
 }
@@ -2051,7 +2505,12 @@ document.addEventListener('keydown', e=>{
 
   if(where==='game'){
     if(k==='Escape' || k==='p' || k==='P'){ e.preventDefault(); openPause(); return; }
-    if(dir){ e.preventDefault(); tryMove(...DIRS[dir]); }
+    if(dir){ e.preventDefault(); tryMove(...DIRS[dir]); return; }
+    if(k==='e' || k==='E' || k===' '){ e.preventDefault(); interact(); return; }
+    if(k==='f' || k==='F'){ e.preventDefault(); fire(); return; }
+    if(k==='Tab'){ e.preventDefault(); cycleAim(e.shiftKey?-1:1); return; }
+    if(k==='q' || k==='Q'){ e.preventDefault(); drinkPotion(); return; }
+    if(k==='r' || k==='R' || k==='.'){ e.preventDefault(); rest(); return; }
     return;
   }
   if(where==='pause' || where==='gameover'){
@@ -2084,13 +2543,13 @@ const Pad = (function(){
   const DEAD = 0.5;
   const MOVE_DELAY = 240, MOVE_RATE = 135;     // hold-to-walk timing (ms)
   const MENU_DELAY = 320, MENU_RATE = 170;
-  const BTN = { A:0, B:1, X:2, Y:3, LB:4, RB:5, SELECT:8, START:9 };
+  const BTN = { A:0, B:1, X:2, Y:3, LB:4, RB:5, LT:6, RT:7, SELECT:8, START:9 };
   const LABELS = {
-    xbox:     { A:'A', B:'B', X:'X', Y:'Y', LB:'LB', RB:'RB', START:'START', SELECT:'VIEW' },
-    ps:       { A:'✕', B:'○', X:'□', Y:'△', LB:'L1', RB:'R1', START:'OPTIONS', SELECT:'SHARE' },
-    nintendo: { A:'B', B:'A', X:'Y', Y:'X', LB:'L', RB:'R', START:'+', SELECT:'−' },
+    xbox:     { A:'A', B:'B', X:'X', Y:'Y', LB:'LB', RB:'RB', LT:'LT', RT:'RT', START:'START', SELECT:'VIEW' },
+    ps:       { A:'✕', B:'○', X:'□', Y:'△', LB:'L1', RB:'R1', LT:'L2', RT:'R2', START:'OPTIONS', SELECT:'SHARE' },
+    nintendo: { A:'B', B:'A', X:'Y', Y:'X', LB:'L', RB:'R', LT:'ZL', RT:'ZR', START:'+', SELECT:'−' },
   };
-  let style = 'xbox', known = null, prev = [], held = null, nextAt = 0;
+  let style = 'xbox', known = null, prev = [], held = null, nextAt = 0, stickAimed = false;
 
   function detect(id){
     id = String(id||'').toLowerCase();
@@ -2167,6 +2626,11 @@ const Pad = (function(){
     const where = uiContext();
     if(where==='game'){
       if(name==='START' || name==='SELECT') openPause();
+      else if(name==='A') interact();
+      else if(name==='X') drinkPotion();
+      else if(name==='Y') rest();
+      else if(name==='RT' || name==='RB') fire();
+      else if(name==='LT' || name==='LB') cycleAim(1);
     } else if(where==='pause'){
       if(name==='A') Menu.activate();
       else if(name==='B' || name==='START' || name==='SELECT') closePause();
@@ -2203,6 +2667,11 @@ const Pad = (function(){
 
     const ry = gp.axes[3]||0;
     if(uiContext()==='title' && Math.abs(ry) > 0.25) scrollPanel(ry*16);
+    if(uiContext()==='game'){
+      const rx=gp.axes[2]||0, mag=Math.hypot(rx,ry);
+      if(mag>0.6 && !stickAimed){ stickAimed=true; aimToward(Math.atan2(ry,rx)); }
+      else if(mag<0.3) stickAimed=false;
+    }
     prev = now;
   }
 
@@ -2219,6 +2688,343 @@ const Pad = (function(){
   if('getGamepads' in navigator) requestAnimationFrame(frame);
   return { rumble, labels, pick };
 })();
+
+// ── INTERACTIONS ─────────────────────────────────────────────────────────────
+const USE_LABELS = { chest:'Open chest', shrine:'Pray at shrine', spirit:'Talk to spirit', stairs:'Descend stairs' };
+function interactTarget(){
+  if(!player) return null;
+  const order=[lastDir,[0,-1],[1,0],[0,1],[-1,0]];
+  for(const [dx,dy] of order){
+    const t=entities.find(e=>e.x===player.x+dx&&e.y===player.y+dy&&USE_LABELS[e.type]);
+    if(t && !(t.type==='chest'&&t.opened) && !(t.type==='shrine'&&t.used)) return t;
+  }
+  return null;
+}
+function updatePrompt(){
+  const p=$('prompt'), t=gameRunning&&!paused ? interactTarget() : null;
+  if(!t){
+    const a=gameRunning&&!paused ? currentAim() : null;
+    if(!a){ p.classList.remove('on'); return; }
+    const fk = inputMode==='pad' ? `<span class="pbtn">${Pad.labels().RT}</span>`
+             : inputMode==='touch' ? '<span class="kbd">FIRE</span>' : '<span class="kbd">F</span>';
+    p.innerHTML = fk + ' Fire at ' + a.name + (player.ammo<GUNS[player.gun].cost ? ' · no ammo!' : ` · ${player.ammo} cells`);
+    p.classList.add('on');
+    return;
+  }
+  const key = inputMode==='pad' ? `<span class="pbtn">${Pad.labels().A}</span>`
+            : inputMode==='touch' ? '<span class="kbd">USE</span>'
+            : '<span class="kbd">E</span>';
+  p.innerHTML = key + ' ' + USE_LABELS[t.type];   // fixed strings only
+  p.classList.add('on');
+}
+function interact(){
+  if(!gameRunning||paused) return;
+  const t=interactTarget();
+  if(!t){ addMsg('Nothing to use here. Walk up to a chest, shrine or spirit.','info'); return; }
+  tryMove(t.x-player.x, t.y-player.y);
+}
+function drinkPotion(){
+  if(!gameRunning||paused) return;
+  if(player.potions<=0){ SFX.bump(); addMsg('No charge packs on your belt.','info'); return; }
+  if(player.hp>=player.maxHp){ addMsg('Already at full HP. Save it for later.','info'); return; }
+  const gained=Math.min(rng(8,15), player.maxHp-player.hp);
+  player.hp+=gained; player.potions--;
+  SFX.loot();
+  addMsg(`Drank a charge pack. +${gained} HP (${player.potions} left)`,'loot');
+  enemyTurns();
+  updateUI();
+}
+function rest(){
+  if(!gameRunning||paused) return;
+  const seen=entities.some(e=>e.type==='enemy'&&visMap[idx(e.x,e.y)]===2);
+  if(seen) addMsg('You hold your ground and wait…','info');
+  else if(player.hp<Math.ceil(player.maxHp/2)){ player.hp++; addMsg(`You rest. +1 HP (${player.hp}/${player.maxHp})`,'info'); }
+  else addMsg('You catch your breath. Resting only heals you up to half HP.','info');
+  SFX.step();
+  enemyTurns();
+  updateUI();
+}
+function stepOnTrap(){
+  const tr=entities.find(e=>e.type==='trap'&&e.x===player.x&&e.y===player.y);
+  if(!tr) return;
+  const dmg=rng(2,4)+Math.floor(floor/2);
+  tr.revealed=true;
+  player.hp-=dmg;
+  SFX.hurt();
+  addMsg(`Spike trap! You take ${dmg} damage.`,'danger');
+  onPlayerHurt(dmg);
+  updateUI();
+  if(player.hp<=0) gameOver();
+}
+function revealTraps(){
+  entities.forEach(e=>{
+    if(e.type!=='trap'||e.revealed||visMap[idx(e.x,e.y)]!==2) return;
+    const d=Math.abs(e.x-player.x)+Math.abs(e.y-player.y);
+    if(d<=2 && Math.random()<0.4){ e.revealed=true; addMsg('You spot a spike trap in the floor.','info'); }
+  });
+}
+function openChest(c){
+  if(c.opened){ SFX.bump(); addMsg('The chest is empty.','info'); return; }
+  if(c.mimic){
+    Object.assign(c,{type:'enemy', name:'MIMIC', maxHp:12+floor*2, hp:12+floor*2, atk:5+floor, def:1, xp:18, color:'#ffaa00', glyph:'M', speed:1});
+    SFX.hurt();
+    addMsg("The chest bares its teeth. It's a MIMIC!",'danger');
+    Pad.rumble(250,0.8,0.5);
+    enemyTurns(); updateUI();
+    return;
+  }
+  c.opened=true;
+  SFX.chest();
+  Pad.rumble(90,0.1,0.4);
+  const r=Math.random();
+  if(r<0.28){
+    if(player.potions<MAX_PACKS){ player.potions++; addMsg(`Chest: a charge pack! (${player.potions}/${MAX_PACKS} on belt)`,'loot'); }
+    else { const g=Math.min(12,player.maxHp-player.hp); player.hp+=g; addMsg(`Chest: a charge pack. Belt full, so you drink it (+${g} HP).`,'loot'); }
+  } else if(r<0.53){
+    const n=rng(8,12), got=Math.min(n,MAX_AMMO-player.ammo); player.ammo+=got;
+    addMsg(`Chest: ${n} energy cells! (${player.ammo}/${MAX_AMMO})`,'loot');
+  } else if(r<0.68){
+    const keys=Object.keys(GUNS).filter(k=>k!==player.gun);
+    takeGun(keys[rng(0,keys.length-1)]);
+  } else if(r<0.84){
+    const b=rng(1,floor+1); player.atk+=b; addMsg(`Chest: a +${b} blade! ATK +${b}`,'loot');
+  } else if(r<0.95){
+    const b=rng(1,Math.max(1,Math.ceil(floor/2))); player.def+=b; addMsg(`Chest: a +${b} plate! DEF +${b}`,'loot');
+  } else {
+    const xp=10+floor*2; player.xp+=xp; addMsg(`Chest: an old tome. +${xp} XP`,'loot'); checkLevelUp();
+  }
+  enemyTurns();
+  updateUI();
+}
+function useShrine(s){
+  if(s.used){ addMsg('The shrine is cold and silent.','info'); return; }
+  SFX.ui();
+  openDialog('✦','ANCIENT SHRINE','The shrine hums with old power. It will grant one blessing, then fall silent.',[
+    { label:'Restore all HP',        fn:()=>bless(s,'heal') },
+    { label:'+2 ATK',                fn:()=>bless(s,'atk') },
+    { label:'+1 DEF & +4 Max HP',    fn:()=>bless(s,'def') },
+    { label:'Leave it for now',      fn:null },
+  ]);
+}
+function bless(s,kind){
+  s.used=true;
+  if(kind==='heal'){ const g=player.maxHp-player.hp; player.hp=player.maxHp; addMsg(`The shrine restores you. +${g} HP`,'loot'); }
+  else if(kind==='atk'){ player.atk+=2; addMsg('Power surges through your blade. ATK +2','loot'); }
+  else { player.def+=1; player.maxHp+=4; player.hp+=4; addMsg('Your skin hardens like stone. DEF +1, Max HP +4','loot'); }
+  SFX.levelup();
+  Pad.rumble(200,0.2,0.6);
+  updateUI();
+}
+function talkSpirit(sp){
+  SFX.spirit();
+  const choices=[];
+  if(!sp.gifted) choices.push({ label:'Ask for a gift', fn:()=>spiritGift(sp) });
+  choices.push({ label:'Ask where the stairs are', fn:()=>spiritHint() });
+  choices.push({ label:'Farewell', fn:()=>addMsg('The spirit drifts back into the dark…','info') });
+  openDialog('✧','LOST SPIRIT','"'+sp.line+'"',choices);
+}
+function spiritGift(sp){
+  sp.gifted=true;
+  if(Math.random()<0.5 && player.potions<MAX_PACKS){
+    player.potions++; addMsg(`The spirit gives you a charge pack (${player.potions}/${MAX_PACKS}).`,'loot');
+  } else {
+    const xp=8+floor*2; player.xp+=xp; addMsg(`The spirit shares its memories. +${xp} XP`,'loot'); checkLevelUp();
+  }
+  SFX.loot();
+  updateUI();
+}
+function spiritHint(){
+  const st=entities.find(e=>e.type==='stairs');
+  if(!st){ openDialog('✧','LOST SPIRIT','"Even I cannot find the way down from here."',[{label:'Thank you',fn:null}]); return; }
+  const dx=st.x-player.x, dy=st.y-player.y;
+  const ns = dy<-2 ? 'north' : dy>2 ? 'south' : '';
+  const ew = dx<-2 ? 'west' : dx>2 ? 'east' : '';
+  const dir = ns&&ew ? ns+'-'+ew : (ns||ew||'very near');
+  const dist=Math.abs(dx)+Math.abs(dy);
+  const far = dist<10 ? 'close by' : dist<22 ? 'a fair walk away' : 'far from here';
+  const text = dir==='very near' ? '"The way down is right beside you."' : `"The stairs lie to the ${dir}, ${far}."`;
+  openDialog('✧','LOST SPIRIT',text,[{label:'Thank you',fn:null}]);
+}
+
+// ── SHOOTING ─────────────────────────────────────────────────────────────────
+function lineCells(x0,y0,x1,y1){
+  const cells=[]; const dx=Math.abs(x1-x0), dy=-Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1;
+  let err=dx+dy, x=x0, y=y0;
+  while(!(x===x1&&y===y1)){
+    const e2=2*err;
+    if(e2>=dy){ err+=dy; x+=sx; }
+    if(e2<=dx){ err+=dx; y+=sy; }
+    cells.push([x,y]);
+  }
+  return cells;
+}
+function clearShot(x0,y0,x1,y1){
+  const c=lineCells(x0,y0,x1,y1);
+  for(let i=0;i<c.length-1;i++) if(map[idx(c[i][0],c[i][1])]===1) return false;
+  return true;
+}
+function targets(){
+  if(!player||!entities) return [];
+  return entities.filter(e=>e.type==='enemy' && visMap[idx(e.x,e.y)]===2
+    && (e.x-player.x)*(e.x-player.x)+(e.y-player.y)*(e.y-player.y) <= RANGE*RANGE
+    && clearShot(player.x,player.y,e.x,e.y))
+    .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));
+}
+function currentAim(){
+  const list=targets();
+  let t=list.find(e=>e.id===aimId);
+  if(!t){ t=list[0]||null; aimId=t?t.id:null; }
+  return t;
+}
+function cycleAim(d){
+  if(!gameRunning||paused) return;
+  const list=targets();
+  if(!list.length){ addMsg('No targets in sight.','info'); return; }
+  const i=list.findIndex(e=>e.id===aimId);
+  aimId=list[(i+d+list.length)%list.length].id;
+  SFX.ui(); updateUI();
+}
+function aimToward(angle){
+  if(!gameRunning||paused) return;
+  let best=null, bestDiff=1.25;
+  targets().forEach(e=>{
+    let d=Math.abs(Math.atan2(e.y-player.y,e.x-player.x)-angle);
+    if(d>Math.PI) d=2*Math.PI-d;
+    if(d<bestDiff){ bestDiff=d; best=e; }
+  });
+  if(best && best.id!==aimId){ aimId=best.id; SFX.ui(); updateUI(); }
+}
+function fire(){
+  if(!gameRunning||paused) return;
+  const gun=GUNS[player.gun];
+  const t=currentAim();
+  if(!t){ SFX.bump(); addMsg('No target in range. Get a clear line of sight first.','info'); return; }
+  if(player.ammo<gun.cost){ SFX.empty(); addMsg('Out of energy cells! Find ammo or fight up close.','danger'); return; }
+  player.ammo-=gun.cost;
+  const hits=[]; let end=[t.x,t.y];
+  for(const [cx,cy] of lineCells(player.x,player.y,t.x,t.y)){
+    if(map[idx(cx,cy)]===1){ end=[cx,cy]; break; }
+    const en=entities.find(e=>e.type==='enemy'&&e.x===cx&&e.y===cy);
+    if(en){ hits.push(en); if(!gun.pierce){ end=[cx,cy]; break; } }
+  }
+  SFX.shoot(player.gun);
+  Pad.rumble(70,0.3,0.25);
+  fx.push({kind:'bolt', x1:player.x, y1:player.y, x2:end[0], y2:end[1], color:gun.color, t0:performance.now(), dur:180});
+  const first=hits[0];
+  hits.forEach(en=>shotHit(en, gun.dmg, gun, false));
+  if(gun.splash && first){
+    entities.filter(e=>e.type==='enemy'&&e!==first&&Math.abs(e.x-first.x)<=1&&Math.abs(e.y-first.y)<=1)
+      .forEach(e=>shotHit(e, Math.ceil(gun.dmg/2), gun, true));
+  }
+  enemyTurns();
+  updateUI();
+}
+function shotHit(e, base, gun, splash){
+  if(!entities.includes(e)) return;
+  const dmg=Math.max(1, base + Math.floor(player.atk/3) - e.def + rng(-1,1));
+  e.hp-=dmg;
+  const t0=performance.now();
+  fx.push({kind:'spark', x:e.x, y:e.y, color:gun.color, t0, dur:260});
+  fx.push({kind:'text', x:e.x, y:e.y, text:'-'+dmg, color:gun.color, t0, dur:750});
+  if(e.hp<=0){
+    SFX.kill();
+    addMsg(`Shot down ${e.name}. (+${e.xp} XP)`,'combat');
+    entities=entities.filter(o=>o.id!==e.id);
+    player.xp+=e.xp; player.kills++;
+    maybeDrop(e);
+    checkLevelUp();
+  } else {
+    if(!splash) SFX.hit();
+    addMsg(`${splash?'Splash hits':'Shot hits'} ${e.name} for ${dmg}. (${e.hp} HP left)`,'combat');
+  }
+}
+function maybeDrop(e){
+  if(Math.random()<0.25 && !entities.some(o=>o.x===e.x&&o.y===e.y))
+    entities.push(makeEntity('ammo',e.x,e.y,{amount:rng(3,6)}));
+}
+function takeGun(key){
+  const g=GUNS[key];
+  if(player.gun===key){
+    player.ammo=Math.min(MAX_AMMO,player.ammo+6);
+    addMsg(`Another ${g.name}. Stripped it for 6 energy cells.`,'loot');
+  } else {
+    player.gun=key;
+    player.ammo=Math.min(MAX_AMMO,player.ammo+6);
+    addMsg(`Equipped the ${g.name}! (+6 cells)`,'loot');
+    toast('⌁', g.name, g.desc, 'lvl', 3200);
+  }
+  SFX.loot();
+  Pad.rumble(120,0.2,0.5);
+}
+function droneTurn(e){
+  e.cd=(e.cd||0)-1;
+  const d2=(e.x-player.x)*(e.x-player.x)+(e.y-player.y)*(e.y-player.y);
+  if(d2>36 || !clearShot(e.x,e.y,player.x,player.y)) return;
+  if(e.cd>0) return;
+  e.cd=2;   // fires every other turn
+  fx.push({kind:'bolt', x1:e.x, y1:e.y, x2:player.x, y2:player.y, color:'#ff2255', t0:performance.now(), dur:200});
+  SFX.zap();
+  enemyAttack(e);
+}
+function tapCanvas(cx, cy){
+  if(!gameRunning||paused) return;
+  const r=canvas.getBoundingClientRect();
+  const tx=Math.floor((cx-r.left)/r.width*COLS), ty=Math.floor((cy-r.top)/r.height*ROWS);
+  const t=entities.find(e=>e.type==='enemy'&&e.x===tx&&e.y===ty&&visMap[idx(e.x,e.y)]===2);
+  if(!t) return;
+  if(targets().includes(t)){ aimId=t.id; fire(); }
+  else addMsg(`No clear shot at the ${t.name}.`,'info');
+}
+canvas.addEventListener('click', e=>tapCanvas(e.clientX, e.clientY));
+
+// ── DIALOG (shrines and spirits) ─────────────────────────────────────────────
+let dialogOpen=false, dialogChoices=[];
+function openDialog(icon, title, text, choices){
+  paused=true; dialogOpen=true; dialogChoices=choices;
+  $('dlgIcon').textContent=icon;
+  $('dlgTitle').textContent=title;
+  $('dlgText').textContent=text;
+  const btns=[];
+  for(let i=0;i<4;i++){
+    const b=$('dlgOpt'+i);
+    if(i<choices.length){ b.textContent=choices[i].label; b.style.display=''; btns.push(b); }
+    else b.style.display='none';
+  }
+  $('dialogOverlay').classList.add('open');
+  Menu.set(btns,0);
+  updatePrompt();
+}
+function closeDialog(){
+  dialogOpen=false; paused=false;
+  $('dialogOverlay').classList.remove('open');
+  Menu.clear();
+  blurActive();
+  if(gameRunning) updatePrompt();
+}
+function dialogPick(i){
+  if(!dialogOpen) return;
+  const c=dialogChoices[i];
+  closeDialog();
+  if(c && c.fn) c.fn();
+}
+
+// on-screen USE / DRINK / WAIT buttons (touch and mouse)
+function bindTap(id, fn){
+  const b=$(id); if(!b) return;
+  const go=e=>{
+    e.preventDefault(); e.stopPropagation();
+    b.classList.add('pressed'); setTimeout(()=>b.classList.remove('pressed'),120);
+    if(b.blur) b.blur();
+    fn();
+  };
+  b.addEventListener('touchstart', go, {passive:false});
+  b.addEventListener('click', go);
+  b.addEventListener('contextmenu', e=>e.preventDefault());
+}
+bindTap('dpad-center', interact);
+bindTap('actDrink', drinkPotion);
+bindTap('actFire', fire);
+bindTap('actWait', rest);
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
 window.addEventListener('resize', fitGame);
