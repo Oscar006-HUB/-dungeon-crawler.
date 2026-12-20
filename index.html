@@ -2,364 +2,454 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050508">
 <title>CRYPTDEPTH — Neon Dungeon Crawler</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Orbitron:wght@400;700;900&display=swap');
 
   :root {
     --bg: #050508;
-    --panel: #0a0a12;
-    --border: #1a1a2e;
+    --panel: rgba(12,12,24,0.82);
+    --panel-solid: #0b0b16;
+    --border: #1f1f38;
+    --border-hi: rgba(0,245,255,0.35);
     --neon-cyan: #00f5ff;
     --neon-pink: #ff0080;
     --neon-yellow: #ffea00;
     --neon-green: #39ff14;
     --neon-orange: #ff6b00;
-    --dim: #2a2a3a;
-    --text: #c8d0e0;
-    --tile-floor: #0d0d18;
-    --tile-wall: #1a0a2e;
+    --neon-purple: #aa88ff;
+    --dim: #6b6b88;
+    --dimmer: #3a3a52;
+    --text: #d4dbea;
+    --radius: 10px;
+    --font-ui: 'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace;
+    --font-head: 'Orbitron', 'Segoe UI', system-ui, sans-serif;
+    --font-logo: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
   }
 
   * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
 
   body {
     background: var(--bg);
     color: var(--text);
-    font-family: 'Share Tech Mono', monospace;
+    font-family: var(--font-ui);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     min-height: 100vh;
+    min-height: 100dvh;
     overflow: hidden;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
+  /* Ambient background: glow + moving grid + scanlines */
   body::before {
     content:'';
     position:fixed; inset:0;
-    background: radial-gradient(ellipse at 50% 50%, #0a0020 0%, #050508 70%);
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(60,0,120,0.35) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 110%, rgba(0,245,255,0.10) 0%, transparent 55%),
+      #050508;
     pointer-events:none;
     z-index:0;
   }
-
-  #screen { position:relative; z-index:1; }
-
-  /* ─── TITLE TABS ─── */
-  #titleNav {
-    display: flex;
-    gap: 0;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--border);
+  #bgGrid {
+    position:fixed; left:-50%; right:-50%; bottom:-10%; height:55%;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.10) 1px, transparent 1px);
+    background-size: 48px 48px;
+    transform: perspective(420px) rotateX(62deg);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(to top, rgba(0,0,0,0.9), transparent 85%);
+    -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.9), transparent 85%);
+    animation: gridMove 6s linear infinite;
+    pointer-events:none; z-index:0;
+    transition: opacity .4s;
+  }
+  body.game-active #bgGrid { opacity: 0.25; }
+  @keyframes gridMove { from { background-position: 0 0; } to { background-position: 0 48px; } }
+  body::after {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:50;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
   }
 
+  #screen { position:relative; z-index:1; width:100%; display:flex; flex-direction:column; align-items:center; }
+
+  button { font-family: inherit; }
+  button:focus { outline:none; }
+  button:focus-visible, .pad-focus {
+    outline: 2px solid var(--neon-yellow) !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(255,234,0,0.12), 0 0 26px rgba(255,234,0,0.45) !important;
+  }
+
+  /* Button glyphs (keyboard keys / gamepad buttons) */
+  .kbd, .pbtn {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width: 22px; height: 22px; padding: 0 6px;
+    border-radius: 6px;
+    font-family: var(--font-ui); font-size: 11px; line-height:1;
+    color: var(--neon-cyan);
+    background: rgba(0,245,255,0.08);
+    border: 1px solid rgba(0,245,255,0.35);
+    box-shadow: inset 0 -2px 0 rgba(0,245,255,0.15);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .pbtn { border-radius: 999px; color: var(--neon-yellow); background: rgba(255,234,0,0.08); border-color: rgba(255,234,0,0.4); box-shadow:none; }
+  .hint-pad { display:none !important; }
+  body.input-pad .hint-pad { display:inline-flex !important; }
+  body.input-pad .hint-kb, body.input-touch .hint-kb { display:none !important; }
+
+  /* ─── TITLE SCREEN ─── */
+  #titleScreen {
+    text-align:center;
+    display:flex; flex-direction:column; align-items:center;
+    gap: clamp(10px, 2.2vh, 20px);
+    width: min(560px, 94vw);
+  }
+
+  .title-logo {
+    font-family: var(--font-logo);
+    font-size: clamp(56px, 13vw, 128px);
+    line-height: 0.9;
+    letter-spacing: clamp(6px, 1.6vw, 14px);
+    padding-left: clamp(6px, 1.6vw, 14px);
+    color: #eaffff;
+    text-shadow: 0 0 6px var(--neon-cyan), 0 0 22px var(--neon-cyan), 0 0 64px var(--neon-cyan), 0 0 120px rgba(0,245,255,0.35);
+    animation: flicker 5s infinite;
+  }
+  .title-sub {
+    font-family: var(--font-head);
+    font-size: clamp(9px, 2.4vw, 13px);
+    letter-spacing: clamp(2px, 1vw, 6px);
+    color: var(--neon-pink);
+    text-shadow: 0 0 10px var(--neon-pink);
+    text-transform: uppercase;
+  }
+  @keyframes flicker {
+    0%,93%,100%{ opacity:1; }
+    94%{ opacity:0.35; } 95%{ opacity:1; } 97%{ opacity:0.5; } 98%{ opacity:1; }
+  }
+
+  .menu-card {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    overflow: hidden;
+  }
+
+  #titleNav {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,0,0,0.25);
+  }
   .tab-btn {
-    padding: 8px 24px;
-    font-family: 'Orbitron', sans-serif;
-    font-size: 11px; letter-spacing: 3px;
+    flex: 1;
+    padding: 12px 8px;
+    font-family: var(--font-head);
+    font-size: clamp(9px, 2.4vw, 11px); letter-spacing: 3px;
     background: transparent;
     border: none;
     color: var(--dim);
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color .2s, background .2s;
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
     text-transform: uppercase;
   }
-  .tab-btn:hover { color: var(--text); }
+  .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.02); }
   .tab-btn.active {
     color: var(--neon-cyan);
     border-bottom-color: var(--neon-cyan);
     text-shadow: 0 0 10px var(--neon-cyan);
+    background: rgba(0,245,255,0.04);
   }
+  .tab-shoulder { flex: 0 0 auto; align-self:center; padding: 0 8px; }
 
-  .tab-panel { display: none; flex-direction: column; align-items: center; gap: 16px; }
+  .tab-panel { display: none; flex-direction: column; align-items: center; gap: 14px; padding: 18px; }
   .tab-panel.active { display: flex; }
 
-  /* About panel */
   #aboutPanel, #controlsPanel {
-    max-width: 480px;
-    max-height: 55vh;
+    max-height: min(52vh, 460px);
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
-    scrollbar-color: var(--neon-cyan) var(--border);
+    scrollbar-color: var(--neon-cyan) transparent;
     gap: 10px;
-    padding-right: 4px;
+    text-align: left;
   }
-  #aboutPanel::-webkit-scrollbar { width: 4px; }
-  #aboutPanel::-webkit-scrollbar-track { background: var(--border); }
-  #aboutPanel::-webkit-scrollbar-thumb { background: var(--neon-cyan); border-radius: 2px; }
-  #controlsPanel::-webkit-scrollbar { width: 4px; }
-  #controlsPanel::-webkit-scrollbar-track { background: var(--border); }
-  #controlsPanel::-webkit-scrollbar-thumb { background: var(--neon-cyan); border-radius: 2px; }
-
-  /* About panel */
+  #aboutPanel::-webkit-scrollbar, #controlsPanel::-webkit-scrollbar { width: 4px; }
+  #aboutPanel::-webkit-scrollbar-thumb, #controlsPanel::-webkit-scrollbar-thumb { background: var(--neon-cyan); border-radius: 2px; }
 
   .about-section {
-    background: var(--panel);
+    background: rgba(0,0,0,0.3);
     border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 14px 18px;
+    border-radius: var(--radius);
+    padding: 14px 16px;
     width: 100%;
   }
-
   .about-section-title {
-    font-family: 'Orbitron', sans-serif;
+    font-family: var(--font-head);
     font-size: 10px; letter-spacing: 4px;
     color: var(--neon-cyan);
     text-shadow: 0 0 8px var(--neon-cyan);
     margin-bottom: 10px;
     text-transform: uppercase;
   }
+  .about-section p { font-size: 12px; color: var(--text); line-height: 1.75; opacity: 0.88; }
 
-  .about-section p {
-    font-size: 11px;
-    color: var(--text);
-    line-height: 1.8;
-    letter-spacing: 0.5px;
-    opacity: 0.85;
-  }
-
-  .enemy-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-
+  .enemy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; width: 100%; }
   .enemy-card {
-    background: rgba(0,0,0,0.3);
+    background: rgba(255,255,255,0.02);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 8px 10px;
     display: flex; align-items: center; gap:10px;
   }
+  .enemy-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .enemy-info { display: flex; flex-direction: column; gap: 3px; }
+  .enemy-name { font-family: var(--font-head); font-size: 9px; letter-spacing: 2px; color: var(--neon-yellow); }
+  .enemy-desc { font-size: 10px; color: var(--dim); line-height: 1.4; }
 
-  .enemy-icon {
-    width: 28px; height: 28px;
-    border-radius: 4px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px;
-    flex-shrink: 0;
-  }
-
-  .enemy-info { display: flex; flex-direction: column; gap: 2px; }
-  .enemy-name {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 9px; letter-spacing: 2px;
-    color: var(--neon-yellow);
-  }
-  .enemy-desc { font-size: 9px; color: var(--dim); line-height: 1.4; }
-
-  .item-row {
-    display: flex; align-items: center; gap: 10px;
-    padding: 5px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
-  }
+  .item-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
   .item-row:last-child { border-bottom: none; }
   .item-icon { font-size: 16px; width: 24px; text-align: center; }
-  .item-text { font-size: 10px; color: var(--text); opacity: 0.8; line-height: 1.5; }
+  .item-text { font-size: 11px; color: var(--text); opacity: 0.85; line-height: 1.5; }
   .item-text strong { color: var(--neon-yellow); font-weight: normal; }
 
-  /* Controls panel */
-  #controlsPanel { max-width: 420px; gap: 10px; }
-
   .ctrl-row {
-    display: flex; align-items: center; gap: 14px;
-    width: 100%; padding: 8px 14px;
-    background: var(--panel);
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; padding: 8px 12px;
+    background: rgba(255,255,255,0.02);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: 8px;
   }
-
+  .ctrl-row + .ctrl-row { margin-top: 6px; }
   .key-badge {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: 48px; padding: 4px 8px;
-    background: rgba(0,245,255,0.07);
-    border: 1.5px solid rgba(0,245,255,0.3);
-    border-radius: 5px;
-    font-family: 'Share Tech Mono', monospace;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-width: 92px; flex-shrink: 0;
     font-size: 11px; color: var(--neon-cyan);
-    letter-spacing: 1px;
-    flex-shrink: 0;
-    text-shadow: 0 0 8px var(--neon-cyan);
   }
-
-  .ctrl-desc-text {
-    font-size: 10px; color: var(--text); opacity: 0.75; line-height: 1.5;
-  }
-
-  /* ─── TITLE SCREEN ─── */
-  #titleScreen {
-    text-align:center;
-    display:flex; flex-direction:column; align-items:center; gap:20px;
-  }
-
-  .title-logo {
-    font-family:'Bebas Neue', sans-serif;
-    font-size: clamp(60px, 10vw, 120px);
-    letter-spacing: 12px;
-    color: var(--neon-cyan);
-    text-shadow: 0 0 20px var(--neon-cyan), 0 0 60px var(--neon-cyan), 0 0 120px rgba(0,245,255,0.3);
-    animation: flicker 4s infinite;
-  }
-
-  .title-sub {
-    font-family:'Orbitron', sans-serif;
-    font-size:14px; letter-spacing:6px;
-    color: var(--neon-pink);
-    text-shadow: 0 0 10px var(--neon-pink);
-  }
-
-  @keyframes flicker {
-    0%,95%,100%{ opacity:1; }
-    96%{ opacity:0.3; }
-    97%{ opacity:1; }
-    98%{ opacity:0.4; }
-    99%{ opacity:1; }
-  }
+  .ctrl-desc-text { font-size: 11px; color: var(--text); opacity: 0.8; line-height: 1.5; }
 
   .start-btn {
-    margin-top:20px;
-    padding: 14px 40px;
-    font-family:'Orbitron', sans-serif;
-    font-size:14px; letter-spacing:4px;
-    background: transparent;
+    position: relative;
+    padding: 15px 38px;
+    font-family: var(--font-head);
+    font-size: clamp(11px, 3vw, 14px); letter-spacing: 4px;
+    background: linear-gradient(180deg, rgba(0,245,255,0.12), rgba(0,245,255,0.02));
     border: 2px solid var(--neon-cyan);
     color: var(--neon-cyan);
     cursor: pointer;
     text-transform:uppercase;
-    transition: all 0.2s;
-    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    text-shadow: 0 0 8px rgba(0,245,255,0.7);
+    box-shadow: 0 0 18px rgba(0,245,255,0.25), inset 0 0 18px rgba(0,245,255,0.08);
+    transition: background .15s, color .15s, box-shadow .15s, transform .1s;
+    clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
   }
-  .start-btn:hover {
+  .start-btn:hover, .start-btn.pad-focus {
     background: var(--neon-cyan);
-    color: #000;
-    box-shadow: 0 0 30px var(--neon-cyan);
+    color: #001014;
+    text-shadow: none;
+    box-shadow: 0 0 36px var(--neon-cyan) !important;
   }
+  .start-btn.pad-focus { outline: none !important; }
+  .start-btn:active { transform: scale(0.97); }
+  .btn-hint { display:inline-flex; gap:6px; align-items:center; margin-left:10px; vertical-align: middle; }
 
-  .controls-hint {
-    font-size:11px; color:var(--dim);
-    line-height:1.8;
-    letter-spacing:1px;
+  .ghost-btn {
+    padding: 10px 22px;
+    font-family: var(--font-head);
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--dimmer);
+    color: var(--text);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
   }
+  .ghost-btn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); background: rgba(0,245,255,0.05); }
+  .ghost-btn.danger:hover { border-color: var(--neon-pink); color: var(--neon-pink); background: rgba(255,0,128,0.06); }
+
+  .controls-hint { font-size: 12px; color: var(--dim); line-height: 1.9; letter-spacing: 0.5px; }
+
+  .best-run {
+    font-family: var(--font-head); font-size: 10px; letter-spacing: 3px;
+    color: var(--dim); text-transform: uppercase;
+  }
+  .best-run b { color: var(--neon-yellow); font-weight: 700; text-shadow: 0 0 8px rgba(255,234,0,0.5); }
+
+  .input-strip {
+    display:flex; flex-wrap:wrap; justify-content:center; gap: 8px;
+    font-size: 11px; color: var(--dim);
+  }
+  .input-chip {
+    display:inline-flex; align-items:center; gap:6px;
+    padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+    transition: color .2s, border-color .2s, box-shadow .2s;
+  }
+  .input-chip.on { color: var(--neon-green); border-color: rgba(57,255,20,0.5); box-shadow: 0 0 12px rgba(57,255,20,0.2); }
 
   /* ─── GAME SCREEN ─── */
-  #gameScreen { display:none; flex-direction:column; align-items:center; gap:6px; }
+  #gameScreen { display:none; flex-direction:column; align-items:stretch; gap:8px; }
 
-  #topBar {
-    display:flex; gap:20px; align-items:center;
-    width:100%; padding: 8px 12px;
-    border: 1px solid var(--border);
+  #hud {
+    display:grid;
+    grid-template-columns: minmax(180px, 1.3fr) auto auto;
+    gap: 10px 14px;
+    align-items:center;
+    padding: 10px 12px;
     background: var(--panel);
-    justify-content: space-between;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
-
-  .stat {
-    display:flex; align-items:center; gap:8px;
-    font-family:'Orbitron',sans-serif; font-size:11px;
+  .vitals { display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .bar-row { display:flex; align-items:center; gap:8px; }
+  .bar-label { font-family: var(--font-head); font-size: 10px; letter-spacing: 2px; color: var(--dim); width: 26px; flex-shrink:0; }
+  .bar {
+    position: relative; flex:1; height: 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 999px; overflow: hidden;
   }
-  .stat-label { color:var(--dim); letter-spacing:2px; }
-  .stat-val { color:var(--neon-yellow); text-shadow:0 0 8px var(--neon-yellow); font-weight:700; font-size:13px; }
-  .hp-val { color:var(--neon-pink); text-shadow:0 0 8px var(--neon-pink); }
-  .floor-val { color:var(--neon-cyan); text-shadow:0 0 8px var(--neon-cyan); }
+  .bar.thin { height: 8px; }
+  .bar-fill { position:absolute; inset:0 auto 0 0; width:100%; border-radius: inherit; transition: width .3s ease; }
+  #hpBarFill { background: linear-gradient(90deg, #ff0060, #ff4fa3); box-shadow: 0 0 12px var(--neon-pink); }
+  #xpBarFill { background: linear-gradient(90deg, #ffb300, var(--neon-yellow)); box-shadow: 0 0 10px rgba(255,234,0,0.6); width:0; }
+  .bar-text {
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-head); font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000;
+  }
+  #hud.low-hp .bar.hp { animation: lowhp 0.9s infinite; }
+  @keyframes lowhp { 0%,100% { box-shadow: 0 0 0 rgba(255,0,80,0); } 50% { box-shadow: 0 0 16px rgba(255,0,80,0.9); border-color: var(--neon-pink); } }
+  .lvl-badge {
+    flex-shrink:0;
+    font-family: var(--font-head); font-size: 10px; letter-spacing: 1px; color: var(--neon-yellow);
+    padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,234,0,0.4); background: rgba(255,234,0,0.07);
+  }
+  .xp-text { font-size: 10px; color: var(--dim); flex-shrink:0; min-width: 52px; text-align:right; }
 
+  .stat-chips { display:grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+  .chip {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-width: 54px; padding: 5px 8px;
+    border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+  }
+  .chip-label { font-family: var(--font-head); font-size: 8px; letter-spacing: 2px; color: var(--dim); }
+  .chip-val { font-family: var(--font-head); font-size: 15px; font-weight: 700; color: var(--neon-yellow); text-shadow: 0 0 8px rgba(255,234,0,0.6); line-height:1.3; }
+  .chip.atk .chip-val { color: var(--neon-orange); text-shadow: 0 0 8px rgba(255,107,0,0.6); }
+  .chip.def .chip-val { color: var(--neon-purple); text-shadow: 0 0 8px rgba(170,136,255,0.6); }
+  .chip.floor { border-color: rgba(0,245,255,0.35); background: rgba(0,245,255,0.05); }
+  .chip.floor .chip-val { color: var(--neon-cyan); text-shadow: 0 0 8px var(--neon-cyan); }
+  .chip.bump { animation: chipBump .35s ease; }
+  @keyframes chipBump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+  .hud-actions { display:flex; align-items:center; gap:6px; }
+  .icon-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    height: 36px; padding: 0 12px;
+    border-radius: 8px; border: 1px solid var(--dimmer);
+    background: rgba(0,0,0,0.3); color: var(--text);
+    font-family: var(--font-head); font-size: 10px; letter-spacing: 2px;
+    cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .icon-btn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+  #stage { position: relative; align-self:center; line-height:0; }
   #mapCanvas {
     display:block;
     border: 1px solid var(--border);
-    box-shadow: 0 0 40px rgba(0,245,255,0.08), inset 0 0 60px rgba(0,0,0,0.5);
-    image-rendering: pixelated;
+    border-radius: var(--radius);
+    background: #050508;
+    box-shadow: 0 0 0 1px rgba(0,245,255,0.05), 0 0 50px rgba(0,245,255,0.10), 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .stage-vignette {
+    position:absolute; inset:0; border-radius: var(--radius); pointer-events:none;
+    box-shadow: inset 0 0 80px rgba(0,0,0,0.65);
+  }
+  #hurtFlash {
+    position:absolute; inset:0; border-radius: var(--radius); pointer-events:none; opacity:0;
+    box-shadow: inset 0 0 90px rgba(255,0,60,0.85);
+  }
+  #hurtFlash.on { animation: hurt .45s ease-out; }
+  @keyframes hurt { 0% { opacity: 1; } 100% { opacity: 0; } }
+  #stage.shake { animation: shake .25s; }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-3px,1px); } 50% { transform: translate(3px,-1px); } 75% { transform: translate(-2px,0); } }
+
+  #floorBanner {
+    position:absolute; left:50%; top:42%; transform: translate(-50%,-50%);
+    pointer-events:none; text-align:center; line-height:1; opacity:0;
+  }
+  #floorBanner .fb-small { font-family: var(--font-head); font-size: 11px; letter-spacing: 6px; color: var(--neon-pink); text-shadow: 0 0 10px var(--neon-pink); }
+  #floorBanner .fb-big { font-family: var(--font-logo); font-size: clamp(44px, 9vw, 84px); letter-spacing: 8px; color: #eaffff; text-shadow: 0 0 20px var(--neon-cyan), 0 0 60px var(--neon-cyan); margin-top: 6px; }
+  #floorBanner.on { animation: banner 1.6s ease forwards; }
+  @keyframes banner {
+    0% { opacity:0; transform: translate(-50%,-40%) scale(0.92); }
+    15% { opacity:1; transform: translate(-50%,-50%) scale(1); }
+    75% { opacity:1; }
+    100% { opacity:0; transform: translate(-50%,-60%) scale(1.02); }
   }
 
   #msgLog {
-    width:100%;
     background: var(--panel);
     border: 1px solid var(--border);
-    padding: 6px 12px;
-    font-size:11px; color:var(--text);
-    height:52px; overflow:hidden;
+    border-radius: var(--radius);
+    padding: 7px 12px;
+    font-size: 12px; color:var(--text);
+    height: 76px; overflow:hidden;
     display:flex; flex-direction:column; justify-content:flex-end;
-    gap:2px;
+    gap: 2px;
   }
-
-  .msg-line { opacity:0.9; }
-  .msg-line.old { opacity:0.45; }
+  .msg-line { white-space: nowrap; overflow:hidden; text-overflow: ellipsis; animation: msgIn .25s ease; }
+  .msg-line.old { opacity:0.65; animation:none; }
+  .msg-line.older { opacity:0.38; }
   .msg-line.combat { color:var(--neon-pink); }
   .msg-line.loot { color:var(--neon-yellow); }
   .msg-line.info { color:var(--neon-cyan); }
-  .msg-line.danger { color:var(--neon-orange); animation:pulse 1s infinite; }
+  .msg-line.danger { color:var(--neon-orange); }
+  .msg-line.danger:not(.old) { animation: msgIn .25s ease, pulse 1s infinite .25s; }
+  @keyframes msgIn { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform:none; } }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
 
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
-
-  #bottomBar {
-    display:flex; gap:12px; width:100%; justify-content:space-between; align-items:center;
+  #controlsRow { display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+  .action-hints {
+    display:flex; flex-wrap:wrap; gap: 6px 14px; align-items:center;
+    font-size: 11px; color: var(--dim);
   }
-
-  .action-hint {
-    font-size:10px; color:var(--dim); letter-spacing:1px;
-  }
-
-  .mini-btn {
-    padding:6px 14px; font-family:'Share Tech Mono',monospace;
-    font-size:10px; letter-spacing:2px;
-    background:transparent; border:1px solid var(--border);
-    color:var(--dim); cursor:pointer;
-    transition:all 0.2s;
-  }
-  .mini-btn:hover { border-color:var(--neon-cyan); color:var(--neon-cyan); }
-
-  /* ─── GAME OVER ─── */
-  #gameOverScreen {
-    display:none; text-align:center; flex-direction:column;
-    align-items:center; gap:18px;
-  }
-
-  .go-title {
-    font-family:'Bebas Neue',sans-serif; font-size:80px;
-    color:var(--neon-pink);
-    text-shadow:0 0 30px var(--neon-pink), 0 0 80px rgba(255,0,128,0.4);
-    letter-spacing:8px;
-  }
-
-  .go-stats {
-    font-family:'Orbitron',sans-serif; font-size:12px;
-    line-height:2; color:var(--text); letter-spacing:2px;
-  }
-
-  .go-stats span { color:var(--neon-yellow); }
-
-  /* HP Bar */
-  .hp-bar-wrap { display:flex; align-items:center; gap:8px; }
-  .hp-bar { width:80px; height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
-  .hp-bar-fill { height:100%; background:var(--neon-pink); transition:width 0.3s; box-shadow:0 0 6px var(--neon-pink); }
+  .action-hints span.h { display:inline-flex; gap:6px; align-items:center; }
 
   /* ─── D-PAD ─── */
-  #dpadWrap {
-    width: 100%;
-    display: none;
-    justify-content: center;
-    align-items: center;
-    padding: 6px 0 2px;
-    gap: 20px;
-  }
+  #dpadWrap { display: none; justify-content: center; align-items: center; gap: 20px; }
   body.game-active #dpadWrap { display: flex; }
+  body.game-active.input-pad #dpadWrap { display: none; }
+  @media (pointer: coarse) { body.game-active.input-pad #dpadWrap { display: flex; } }
 
-  #dpad {
-    position: relative;
-    width: 150px;
-    height: 150px;
-    flex-shrink: 0;
-  }
-
+  #dpad { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
   .dpad-btn {
     position: absolute;
     width: 48px; height: 48px;
     background: rgba(0,245,255,0.07);
     border: 2px solid rgba(0,245,255,0.3);
-    border-radius: 10px;
+    border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
     user-select: none;
@@ -374,47 +464,152 @@
     box-shadow: 0 0 22px rgba(0,245,255,0.6), inset 0 0 10px rgba(0,245,255,0.2);
     transform: scale(0.88);
   }
-  .dpad-btn svg {
-    width: 24px; height: 24px;
-    stroke: rgba(0,245,255,0.9);
-    fill: none;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    pointer-events: none;
-  }
-
-  /* Cross layout — center the 4 buttons */
+  .dpad-btn svg { width: 24px; height: 24px; stroke: rgba(0,245,255,0.9); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   #dpad-up    { top: 0;    left: 51px; }
   #dpad-left  { top: 51px; left: 0;   }
-  #dpad-center {
-    position: absolute; top: 51px; left: 51px;
-    width: 48px; height: 48px;
-    background: rgba(0,245,255,0.04);
-    border: 2px solid rgba(0,245,255,0.1);
-    border-radius: 10px;
-    pointer-events: none;
-  }
+  #dpad-center { position: absolute; top: 51px; left: 51px; width: 48px; height: 48px; background: rgba(0,245,255,0.04); border: 2px solid rgba(0,245,255,0.1); border-radius: 50%; pointer-events: none; }
   #dpad-right { top: 51px; right: 0;  }
   #dpad-down  { bottom: 0; left: 51px; }
 
-  /* Quit button beside dpad */
   #quitBtn {
-    padding: 10px 18px;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 11px; letter-spacing: 2px;
+    padding: 10px 16px;
+    font-family: var(--font-head);
+    font-size: 10px; letter-spacing: 2px;
     background: transparent;
-    border: 1.5px solid rgba(255,0,128,0.3);
-    color: rgba(255,0,128,0.6);
-    border-radius: 8px;
+    border: 1.5px solid rgba(0,245,255,0.3);
+    color: rgba(0,245,255,0.8);
+    border-radius: 10px;
     cursor: pointer;
     transition: all 0.2s;
-    align-self: center;
   }
-  #quitBtn:hover { border-color: #ff0080; color: #ff0080; box-shadow: 0 0 14px rgba(255,0,128,0.4); }
+  #quitBtn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); box-shadow: 0 0 14px rgba(0,245,255,0.4); }
+
+  /* Compact D-pad for mouse users on PC */
+  @media (hover: hover) and (pointer: fine) {
+    #dpad { width: 120px; height: 120px; }
+    .dpad-btn { width: 38px; height: 38px; border-radius: 10px; }
+    #dpad-up, #dpad-down { left: 41px; }
+    #dpad-left, #dpad-right { top: 41px; }
+    #dpad-center { top: 41px; left: 41px; width: 38px; height: 38px; }
+    .dpad-btn svg { width: 20px; height: 20px; }
+    #quitBtn { display: none; }
+  }
+
+  /* ─── OVERLAYS ─── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3,3,8,0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .overlay.open { display: flex; animation: fadeIn .18s ease; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .overlay-card {
+    width: min(420px, 92vw);
+    padding: 26px 22px 22px;
+    display:flex; flex-direction:column; align-items:stretch; gap: 10px;
+    background: var(--panel-solid);
+    border: 1px solid var(--border-hi);
+    border-radius: 16px;
+    box-shadow: 0 0 60px rgba(0,245,255,0.15), 0 30px 80px rgba(0,0,0,0.7);
+    text-align:center;
+  }
+  .overlay-title {
+    font-family: var(--font-logo); font-size: 52px; letter-spacing: 8px; padding-left: 8px; line-height: 1;
+    color: #eaffff; text-shadow: 0 0 16px var(--neon-cyan), 0 0 44px var(--neon-cyan);
+    margin-bottom: 6px;
+  }
+  .menu-btn {
+    width: 100%;
+    padding: 13px 16px;
+    font-family: var(--font-head); font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--dimmer);
+    border-radius: 10px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .menu-btn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); background: rgba(0,245,255,0.06); }
+  .menu-btn.pad-focus { border-color: var(--neon-yellow); color: var(--neon-yellow); background: rgba(255,234,0,0.07); }
+  .menu-btn.danger:hover { border-color: var(--neon-pink); color: var(--neon-pink); }
+  .overlay-foot { margin-top: 8px; font-size: 11px; color: var(--dim); display:flex; justify-content:center; gap: 14px; flex-wrap:wrap; }
+  .overlay-foot span { display:inline-flex; align-items:center; gap:6px; }
+  .cheat { margin-top: 6px; display:grid; grid-template-columns: auto 1fr; gap: 6px 12px; text-align:left; font-size: 11px; color: var(--dim); align-items:center; }
+  .cheat .k { display:flex; gap:4px; flex-wrap:wrap; }
+
+  #toast {
+    position: fixed; top: 14px; left: 50%; z-index: 40;
+    transform: translate(-50%, -140%);
+    max-width: min(560px, 94vw);
+    display:flex; align-items:center; gap: 10px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--panel-solid);
+    border: 1px solid rgba(57,255,20,0.5);
+    box-shadow: 0 0 30px rgba(57,255,20,0.2), 0 10px 30px rgba(0,0,0,0.6);
+    font-size: 12px; color: var(--text);
+    transition: transform .35s cubic-bezier(.2,.9,.3,1.2);
+    pointer-events:none;
+  }
+  #toast.show { transform: translate(-50%, 0); }
+  #toast .t-icon { font-size: 18px; }
+  #toast .t-title { font-family: var(--font-head); font-size: 11px; letter-spacing: 2px; color: var(--neon-green); }
+  #toast .t-body { color: var(--dim); margin-top: 2px; display:flex; flex-wrap:wrap; gap: 4px 10px; align-items:center; }
+  #toast.warn { border-color: rgba(255,107,0,0.6); box-shadow: 0 0 30px rgba(255,107,0,0.2), 0 10px 30px rgba(0,0,0,0.6); }
+  #toast.warn .t-title { color: var(--neon-orange); }
+  #toast.lvl { border-color: rgba(255,234,0,0.6); box-shadow: 0 0 30px rgba(255,234,0,0.25), 0 10px 30px rgba(0,0,0,0.6); }
+  #toast.lvl .t-title { color: var(--neon-yellow); }
+
+  /* ─── GAME OVER ─── */
+  #gameOverScreen {
+    display:none; text-align:center; flex-direction:column;
+    align-items:center; gap: 16px;
+    width: min(460px, 92vw);
+  }
+  .go-title {
+    font-family: var(--font-logo); font-size: clamp(64px, 16vw, 96px); line-height: 0.9;
+    color: #ffe6f2;
+    text-shadow: 0 0 12px var(--neon-pink), 0 0 40px var(--neon-pink), 0 0 90px rgba(255,0,128,0.45);
+    letter-spacing: 10px; padding-left: 10px;
+  }
+  .go-sub { font-size: 12px; color: var(--dim); letter-spacing: 1px; }
+  .go-grid { width: 100%; display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .go-card { padding: 12px 6px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); }
+  .go-card .v { font-family: var(--font-head); font-size: 22px; font-weight: 900; color: var(--neon-yellow); text-shadow: 0 0 10px rgba(255,234,0,0.5); }
+  .go-card .l { font-family: var(--font-head); font-size: 8px; letter-spacing: 2px; color: var(--dim); margin-top: 4px; }
+  .new-best {
+    display:none;
+    font-family: var(--font-head); font-size: 11px; letter-spacing: 4px; color: var(--neon-green);
+    padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(57,255,20,0.5);
+    box-shadow: 0 0 16px rgba(57,255,20,0.3); animation: pulse 1.2s infinite;
+  }
+  .new-best.on { display:inline-block; }
+  .go-actions { display:flex; flex-direction:column; align-items:center; gap: 10px; width: 100%; }
+  .go-actions .ghost-btn { min-width: 220px; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 720px) {
+    #hud { grid-template-columns: 1fr auto; }
+    .stat-chips { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(4, 1fr); }
+    .hud-actions { grid-column: 2; grid-row: 1; }
+    .chip { min-width: 0; }
+    .action-hints { display:none; }
+    #controlsRow { justify-content:center; }
+    .go-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-height: 560px) and (orientation: landscape) {
+    #msgLog { height: 46px; font-size: 11px; }
+    .title-logo { font-size: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  }
 </style>
 </head>
-<body>
+<body class="input-kb">
+<div id="bgGrid"></div>
 <div id="screen">
 
 <!-- TITLE -->
@@ -422,203 +617,299 @@
   <div class="title-logo">CRYPTDEPTH</div>
   <div class="title-sub">A Neon Roguelike — Enter At Your Own Risk</div>
 
-  <!-- TAB NAV -->
-  <div id="titleNav">
-    <button class="tab-btn active" onclick="switchTab('play')">▶ PLAY</button>
-    <button class="tab-btn" onclick="switchTab('about')">✦ ABOUT</button>
-    <button class="tab-btn" onclick="switchTab('controls')">⌨ CONTROLS</button>
-  </div>
-
-  <!-- PLAY TAB -->
-  <div class="tab-panel active" id="playPanel">
-    <button class="start-btn" onclick="startGame()">DESCEND INTO THE CRYPT</button>
-    <div class="controls-hint">
-      Bump enemies to attack · Collect loot · Find stairs to go deeper<br>
-      Kill everything. Survive as long as you can.
-    </div>
-  </div>
-
-  <!-- ABOUT TAB -->
-  <div class="tab-panel" id="aboutPanel">
-
-    <div class="about-section">
-      <div class="about-section-title">📖 The Story</div>
-      <p>You are a lone warrior who has descended into CRYPTDEPTH — an ancient, cursed dungeon that shifts and rebuilds itself with every visit. Monsters lurk in the shadows, treasure glitters in forgotten rooms, and somewhere below lies the final floor. Nobody has ever returned. Will you?</p>
+  <div class="menu-card">
+    <!-- TAB NAV -->
+    <div id="titleNav">
+      <span class="tab-shoulder hint-pad"><span class="pbtn" data-pad="LB">LB</span></span>
+      <button class="tab-btn active" onclick="switchTab('play')">▶ Play</button>
+      <button class="tab-btn" onclick="switchTab('about')">✦ About</button>
+      <button class="tab-btn" onclick="switchTab('controls')">◎ Controls</button>
+      <span class="tab-shoulder hint-pad"><span class="pbtn" data-pad="RB">RB</span></span>
     </div>
 
-    <div class="about-section">
-      <div class="about-section-title">⚔️ How To Play</div>
-      <p>Move through procedurally generated rooms. When you walk into an enemy you <strong style="color:var(--neon-pink)">automatically attack</strong> them. Enemies fight back on their turn. Find loot, level up, and descend deeper using the glowing stairs. Each floor gets harder — enemies are stronger, more numerous, but also worth more XP.</p>
+    <!-- PLAY TAB -->
+    <div class="tab-panel active" id="playPanel">
+      <button class="start-btn" onclick="startGame()">Descend into the crypt</button>
+      <div class="controls-hint">
+        Bump enemies to attack · Collect loot · Find stairs to go deeper<br>
+        Kill everything. Survive as long as you can.
+      </div>
+      <div class="best-run" id="bestRun"></div>
+      <div class="input-strip">
+        <span class="input-chip" id="chipKb">⌨ Keyboard</span>
+        <span class="input-chip" id="chipPad">🎮 <span id="chipPadText">Plug in a gamepad &amp; press any button</span></span>
+        <span class="input-chip" id="chipTouch">📱 Touch</span>
+      </div>
+      <div class="controls-hint">
+        <span class="hint-kb" style="display:inline-flex;gap:6px;align-items:center">Press <span class="kbd">Enter</span> to start</span>
+        <span class="hint-pad" style="gap:6px;align-items:center">Press <span class="pbtn" data-pad="A">A</span> to start · <span class="pbtn" data-pad="LB">LB</span><span class="pbtn" data-pad="RB">RB</span> switch tabs</span>
+      </div>
     </div>
 
-    <div class="about-section">
-      <div class="about-section-title">👹 Enemies</div>
-      <div class="enemy-grid">
-        <div class="enemy-card">
-          <div class="enemy-icon" style="background:rgba(255,0,128,0.1)">👻</div>
-          <div class="enemy-info">
-            <div class="enemy-name">WRAITH</div>
-            <div class="enemy-desc">Fast & fragile. Appears early. Low DEF, moderate ATK.</div>
+    <!-- ABOUT TAB -->
+    <div class="tab-panel" id="aboutPanel">
+
+      <div class="about-section">
+        <div class="about-section-title">📖 The Story</div>
+        <p>You are a lone warrior who has descended into CRYPTDEPTH — an ancient, cursed dungeon that shifts and rebuilds itself with every visit. Monsters lurk in the shadows, treasure glitters in forgotten rooms, and somewhere below lies the final floor. Nobody has ever returned. Will you?</p>
+      </div>
+
+      <div class="about-section">
+        <div class="about-section-title">⚔️ How To Play</div>
+        <p>Move through procedurally generated rooms. When you walk into an enemy you <strong style="color:var(--neon-pink)">automatically attack</strong> them. Enemies fight back on their turn. Find loot, level up, and descend deeper using the glowing stairs. Each floor gets harder — enemies are stronger, more numerous, but also worth more XP.</p>
+      </div>
+
+      <div class="about-section">
+        <div class="about-section-title">👹 Enemies</div>
+        <div class="enemy-grid">
+          <div class="enemy-card">
+            <div class="enemy-icon" style="background:rgba(255,0,128,0.1)">👻</div>
+            <div class="enemy-info">
+              <div class="enemy-name">WRAITH</div>
+              <div class="enemy-desc">Fast &amp; fragile. Appears early. Low DEF, moderate ATK.</div>
+            </div>
+          </div>
+          <div class="enemy-card">
+            <div class="enemy-icon" style="background:rgba(255,68,0,0.1)">🦂</div>
+            <div class="enemy-info">
+              <div class="enemy-name">CRAWLER</div>
+              <div class="enemy-desc">Tough insectoid. High HP, strong attack, some DEF.</div>
+            </div>
+          </div>
+          <div class="enemy-card">
+            <div class="enemy-icon" style="background:rgba(255,0,0,0.1)">🪨</div>
+            <div class="enemy-info">
+              <div class="enemy-name">GOLEM</div>
+              <div class="enemy-desc">Stone giant. Massive HP &amp; DEF. Hits like a boulder.</div>
+            </div>
+          </div>
+          <div class="enemy-card">
+            <div class="enemy-icon" style="background:rgba(180,0,60,0.1)">🧛</div>
+            <div class="enemy-info">
+              <div class="enemy-name">VAMPIRE</div>
+              <div class="enemy-desc">Deadly cloaked predator. High ATK, appears on deep floors.</div>
+            </div>
           </div>
         </div>
-        <div class="enemy-card">
-          <div class="enemy-icon" style="background:rgba(255,68,0,0.1)">🦂</div>
-          <div class="enemy-info">
-            <div class="enemy-name">CRAWLER</div>
-            <div class="enemy-desc">Tough insectoid. High HP, strong attack, some DEF.</div>
-          </div>
+      </div>
+
+      <div class="about-section">
+        <div class="about-section-title">🎒 Items</div>
+        <div class="item-row">
+          <span class="item-icon">⚡</span>
+          <div class="item-text"><strong>Charge Pack (Potion)</strong> — Restores 8–15 HP. Walk into it to pick up.</div>
         </div>
-        <div class="enemy-card">
-          <div class="enemy-icon" style="background:rgba(255,0,0,0.1)">🪨</div>
-          <div class="enemy-info">
-            <div class="enemy-name">GOLEM</div>
-            <div class="enemy-desc">Stone giant. Massive HP & DEF. Hits like a boulder.</div>
-          </div>
+        <div class="item-row">
+          <span class="item-icon">⚔️</span>
+          <div class="item-text"><strong>Blade (Weapon)</strong> — Permanently increases your ATK stat.</div>
         </div>
-        <div class="enemy-card">
-          <div class="enemy-icon" style="background:rgba(180,0,60,0.1)">🧛</div>
-          <div class="enemy-info">
-            <div class="enemy-name">VAMPIRE</div>
-            <div class="enemy-desc">Deadly cloaked predator. High ATK, appears on deep floors.</div>
-          </div>
+        <div class="item-row">
+          <span class="item-icon">🛡️</span>
+          <div class="item-text"><strong>Plate (Armor)</strong> — Permanently increases your DEF stat, reducing damage taken.</div>
+        </div>
+        <div class="item-row">
+          <span class="item-icon">🪜</span>
+          <div class="item-text"><strong>Stairs</strong> — Descend to the next floor. Located in the furthest room.</div>
         </div>
       </div>
+
+      <div class="about-section">
+        <div class="about-section-title">⬆️ Leveling Up</div>
+        <p>Kill enemies to earn XP. When your XP bar fills you level up — gaining +8 Max HP and +2 ATK. Enemies get tougher each floor, but so do you. Strategy matters: don't rush into rooms full of enemies without healing first.</p>
+      </div>
+
+      <button class="start-btn" onclick="startGame()" style="margin-top:4px;">Descend now</button>
     </div>
 
-    <div class="about-section">
-      <div class="about-section-title">🎒 Items</div>
-      <div class="item-row">
-        <span class="item-icon">⚡</span>
-        <div class="item-text"><strong>Charge Pack (Potion)</strong> — Restores 8–15 HP. Walk into it to pick up.</div>
-      </div>
-      <div class="item-row">
-        <span class="item-icon">⚔️</span>
-        <div class="item-text"><strong>Blade (Weapon)</strong> — Permanently increases your ATK stat.</div>
-      </div>
-      <div class="item-row">
-        <span class="item-icon">🛡️</span>
-        <div class="item-text"><strong>Plate (Armor)</strong> — Permanently increases your DEF stat, reducing damage taken.</div>
-      </div>
-      <div class="item-row">
-        <span class="item-icon">🪜</span>
-        <div class="item-text"><strong>Stairs</strong> — Descend to the next floor. Located in the furthest room.</div>
-      </div>
-    </div>
+    <!-- CONTROLS TAB -->
+    <div class="tab-panel" id="controlsPanel">
 
-    <div class="about-section">
-      <div class="about-section-title">⬆️ Leveling Up</div>
-      <p>Kill enemies to earn XP. When your XP bar fills you level up — gaining +8 Max HP and +2 ATK. Enemies get tougher each floor, but so do you. Strategy matters: don't rush into rooms full of enemies without healing first.</p>
-    </div>
+      <div class="about-section">
+        <div class="about-section-title">🎮 Gamepad (PC)</div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn">D-pad</span><span class="pbtn">L-stick</span></span>
+          <span class="ctrl-desc-text">Move one tile. Hold to keep walking.</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="START">START</span><span class="pbtn" data-pad="SELECT">VIEW</span></span>
+          <span class="ctrl-desc-text">Pause menu (resume, restart, quit)</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="A">A</span></span>
+          <span class="ctrl-desc-text">Select in menus · start a run from the title</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="B">B</span></span>
+          <span class="ctrl-desc-text">Back · resume from pause</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="pbtn" data-pad="LB">LB</span><span class="pbtn" data-pad="RB">RB</span></span>
+          <span class="ctrl-desc-text">Switch title tabs · right stick scrolls this page</span>
+        </div>
+        <p style="font-size:11px;opacity:.7;margin-top:8px;line-height:1.6">Works with Xbox, PlayStation and most USB/Bluetooth pads in Chrome, Edge and Firefox. Press any button once after plugging in so the browser wakes the pad.</p>
+      </div>
 
-    <button class="start-btn" onclick="startGame()" style="margin-top:4px;">DESCEND NOW</button>
+      <div class="about-section">
+        <div class="about-section-title">🖥️ Keyboard</div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span></span>
+          <span class="ctrl-desc-text">Move Up / Left / Down / Right</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">↑</span><span class="kbd">←</span><span class="kbd">↓</span><span class="kbd">→</span></span>
+          <span class="ctrl-desc-text">Arrow keys also move the warrior</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">Esc</span><span class="kbd">P</span></span>
+          <span class="ctrl-desc-text">Pause menu</span>
+        </div>
+      </div>
+
+      <div class="about-section">
+        <div class="about-section-title">📱 Mobile (Touch)</div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">D-PAD</span></span>
+          <span class="ctrl-desc-text">Use the on-screen directional buttons below the map</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">SWIPE</span></span>
+          <span class="ctrl-desc-text">Swipe on the map, or hold a D-pad button to keep moving</span>
+        </div>
+      </div>
+
+      <div class="about-section">
+        <div class="about-section-title">⚔️ Combat</div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">BUMP</span></span>
+          <span class="ctrl-desc-text">Walk into an enemy to attack. No separate attack button needed!</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="key-badge"><span class="kbd">WALK</span></span>
+          <span class="ctrl-desc-text">Walk into items &amp; stairs to pick up / descend</span>
+        </div>
+      </div>
+
+      <div class="about-section">
+        <div class="about-section-title">💡 Tips</div>
+        <p style="font-size:12px;line-height:1.9">
+          🔦 Only visible tiles are shown — explore carefully.<br>
+          💀 Enemies only move when YOU move — think before stepping.<br>
+          🏃 Retreat to hallways to fight enemies one at a time.<br>
+          ⚡ Grab potions early — you'll need them on deep floors.<br>
+          🗺️ Stairs are always in the last room generated — explore fully!
+        </p>
+      </div>
+
+      <button class="start-btn" onclick="startGame()" style="margin-top:4px;">Ready — descend!</button>
+    </div>
   </div>
-
-  <!-- CONTROLS TAB -->
-  <div class="tab-panel" id="controlsPanel">
-
-    <div class="about-section" style="width:100%">
-      <div class="about-section-title">🖥️ Keyboard (Computer)</div>
-      <div class="ctrl-row">
-        <span class="key-badge">W A S D</span>
-        <span class="ctrl-desc-text">Move Up / Left / Down / Right</span>
-      </div>
-      <div class="ctrl-row" style="margin-top:6px">
-        <span class="key-badge">↑ ← ↓ →</span>
-        <span class="ctrl-desc-text">Arrow Keys also move the warrior</span>
-      </div>
-    </div>
-
-    <div class="about-section" style="width:100%">
-      <div class="about-section-title">📱 Mobile (Touch)</div>
-      <div class="ctrl-row">
-        <span class="key-badge">D-PAD</span>
-        <span class="ctrl-desc-text">Use the on-screen directional buttons below the map</span>
-      </div>
-      <div class="ctrl-row" style="margin-top:6px">
-        <span class="key-badge">HOLD</span>
-        <span class="ctrl-desc-text">Hold a D-pad button to keep moving in that direction</span>
-      </div>
-    </div>
-
-    <div class="about-section" style="width:100%">
-      <div class="about-section-title">⚔️ Combat</div>
-      <div class="ctrl-row">
-        <span class="key-badge">BUMP</span>
-        <span class="ctrl-desc-text">Walk into an enemy to attack. No separate attack button needed!</span>
-      </div>
-      <div class="ctrl-row" style="margin-top:6px">
-        <span class="key-badge">WALK</span>
-        <span class="ctrl-desc-text">Walk into items & stairs to automatically pick up / descend</span>
-      </div>
-    </div>
-
-    <div class="about-section" style="width:100%">
-      <div class="about-section-title">💡 Tips</div>
-      <p style="font-size:11px;color:var(--text);opacity:0.8;line-height:1.9">
-        🔦 Only visible tiles are shown — explore carefully.<br>
-        💀 Enemies only move when YOU move — think before stepping.<br>
-        🏃 Retreat to hallways to fight enemies one at a time.<br>
-        ⚡ Grab potions early — you'll need them on deep floors.<br>
-        🗺️ Stairs are always in the last room generated — explore fully!
-      </p>
-    </div>
-
-    <button class="start-btn" onclick="startGame()" style="margin-top:4px;">READY — DESCEND!</button>
-  </div>
-
 </div>
 
 <!-- GAME -->
 <div id="gameScreen">
-  <div id="topBar">
-    <div class="stat">
-      <span class="stat-label">HP</span>
-      <div class="hp-bar-wrap">
-        <div class="hp-bar"><div class="hp-bar-fill" id="hpBarFill"></div></div>
-        <span class="stat-val hp-val" id="hpVal">20/20</span>
+  <div id="hud">
+    <div class="vitals">
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar hp"><div class="bar-fill" id="hpBarFill"></div><div class="bar-text" id="hpVal">20/20</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">XP</span>
+        <div class="bar thin"><div class="bar-fill" id="xpBarFill"></div></div>
+        <span class="xp-text" id="xpVal">0/20</span>
+        <span class="lvl-badge">LV <span id="lvlVal">1</span></span>
       </div>
     </div>
-    <div class="stat"><span class="stat-label">ATK</span><span class="stat-val" id="atkVal">5</span></div>
-    <div class="stat"><span class="stat-label">DEF</span><span class="stat-val" id="defVal">1</span></div>
-    <div class="stat"><span class="stat-label">XP</span><span class="stat-val" id="xpVal">0</span></div>
-    <div class="stat"><span class="stat-label">LVL</span><span class="stat-val" id="lvlVal">1</span></div>
-    <div class="stat"><span class="stat-label">KILLS</span><span class="stat-val" id="killsVal">0</span></div>
-    <div class="stat"><span class="stat-label">FLOOR</span><span class="floor-val" id="floorVal">1</span></div>
+    <div class="stat-chips">
+      <div class="chip atk" id="chipAtk"><span class="chip-label">ATK</span><span class="chip-val" id="atkVal">5</span></div>
+      <div class="chip def" id="chipDef"><span class="chip-label">DEF</span><span class="chip-val" id="defVal">1</span></div>
+      <div class="chip" id="chipKills"><span class="chip-label">KILLS</span><span class="chip-val" id="killsVal">0</span></div>
+      <div class="chip floor" id="chipFloor"><span class="chip-label">FLOOR</span><span class="chip-val" id="floorVal">1</span></div>
+    </div>
+    <div class="hud-actions">
+      <button class="icon-btn" id="pauseBtn" onclick="openPause()" aria-label="Pause">❚❚ <span class="hint-kb kbd" style="height:18px">Esc</span><span class="hint-pad pbtn" data-pad="START" style="height:18px">START</span></button>
+    </div>
   </div>
-  <canvas id="mapCanvas"></canvas>
+
+  <div id="stage">
+    <canvas id="mapCanvas"></canvas>
+    <div class="stage-vignette"></div>
+    <div id="hurtFlash"></div>
+    <div id="floorBanner"><div class="fb-small">ENTERING</div><div class="fb-big" id="floorBannerText">FLOOR 1</div></div>
+  </div>
+
   <div id="msgLog"></div>
 
-  <!-- D-PAD + QUIT -->
-  <div id="dpadWrap">
-    <div id="dpad">
-      <button class="dpad-btn" id="dpad-up"    aria-label="Up">
-        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
-      </button>
-      <button class="dpad-btn" id="dpad-left"  aria-label="Left">
-        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-      </button>
-      <div id="dpad-center"></div>
-      <button class="dpad-btn" id="dpad-right" aria-label="Right">
-        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-      <button class="dpad-btn" id="dpad-down"  aria-label="Down">
-        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
+  <div id="controlsRow">
+    <div class="action-hints">
+      <span class="h hint-kb"><span class="kbd">WASD</span><span class="kbd">↑←↓→</span> move</span>
+      <span class="h hint-kb"><span class="kbd">Esc</span> pause</span>
+      <span class="h hint-pad"><span class="pbtn">D-pad</span><span class="pbtn">L-stick</span> move</span>
+      <span class="h hint-pad"><span class="pbtn" data-pad="START">START</span> pause</span>
+      <span class="h">Bump to attack · walk onto loot &amp; stairs</span>
     </div>
-    <button id="quitBtn" onclick="showTitle()">✕ QUIT</button>
+    <!-- D-PAD + MENU -->
+    <div id="dpadWrap">
+      <div id="dpad">
+        <button class="dpad-btn" id="dpad-up"    aria-label="Up">
+          <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+        <button class="dpad-btn" id="dpad-left"  aria-label="Left">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div id="dpad-center"></div>
+        <button class="dpad-btn" id="dpad-right" aria-label="Right">
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="dpad-btn" id="dpad-down"  aria-label="Down">
+          <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+      <button id="quitBtn" onclick="openPause()">❚❚ MENU</button>
+    </div>
   </div>
-
 </div>
 
 <!-- GAME OVER -->
 <div id="gameOverScreen">
   <div class="go-title">DECEASED</div>
-  <div class="go-stats" id="goStats"></div>
-  <button class="start-btn" onclick="startGame()">TRY AGAIN</button>
-  <button class="mini-btn" style="margin-top:4px" onclick="showTitle()">MAIN MENU</button>
+  <div class="go-sub">The crypt claims another warrior.</div>
+  <div class="new-best" id="newBest">★ NEW BEST RUN ★</div>
+  <div class="go-grid" id="goStats"></div>
+  <div class="go-actions">
+    <button class="start-btn" id="goRetry" onclick="startGame()">Try again</button>
+    <button class="ghost-btn" id="goMenu" onclick="showTitle()">Main menu</button>
+  </div>
+  <div class="overlay-foot">
+    <span class="hint-pad"><span class="pbtn" data-pad="A">A</span> select</span>
+    <span class="hint-pad"><span class="pbtn" data-pad="B">B</span> main menu</span>
+    <span class="hint-kb"><span class="kbd">Enter</span> select</span>
+    <span class="hint-kb"><span class="kbd">Esc</span> main menu</span>
+  </div>
 </div>
 
 </div>
+
+<!-- PAUSE -->
+<div class="overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Paused">
+  <div class="overlay-card">
+    <div class="overlay-title">PAUSED</div>
+    <button class="menu-btn" id="pmResume" onclick="closePause()">▶ Resume</button>
+    <button class="menu-btn" id="pmRestart" onclick="startGame()">↻ Restart run</button>
+    <button class="menu-btn danger" id="pmQuit" onclick="showTitle()">✕ Quit to title</button>
+    <div class="cheat">
+      <span class="k"><span class="kbd">WASD</span><span class="kbd">↑←↓→</span><span class="pbtn">D-pad</span><span class="pbtn">L-stick</span></span><span>Move · bump to attack</span>
+      <span class="k"><span class="kbd">Esc</span><span class="pbtn" data-pad="START">START</span></span><span>Pause / resume</span>
+    </div>
+    <div class="overlay-foot">
+      <span class="hint-pad"><span class="pbtn" data-pad="A">A</span> select</span>
+      <span class="hint-pad"><span class="pbtn" data-pad="B">B</span> resume</span>
+      <span class="hint-kb"><span class="kbd">↑</span><span class="kbd">↓</span> choose · <span class="kbd">Enter</span> select</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"><span class="t-icon" id="toastIcon">🎮</span><div><div class="t-title" id="toastTitle"></div><div class="t-body" id="toastBody"></div></div></div>
 
 <script>
 // ── CONFIG ──────────────────────────────────────────────────────────────────
@@ -650,6 +941,7 @@ const C = {
 
 // ── STATE ────────────────────────────────────────────────────────────────────
 let map, entities, player, floor, messages, gameRunning, animFrame;
+let paused = false;
 let visMap; // 0=hidden, 1=visited, 2=visible
 
 const canvas = document.getElementById('mapCanvas');
@@ -663,7 +955,7 @@ const inBounds = (x,y) => x>=0&&y>=0&&x<COLS&&y<ROWS;
 
 function addMsg(text, cls='') {
   messages.unshift({text,cls});
-  if(messages.length>3) messages.pop();
+  if(messages.length>4) messages.pop();
   renderLog();
 }
 
@@ -672,7 +964,7 @@ function renderLog() {
   log.innerHTML = '';
   messages.forEach((m,i)=>{
     const d=document.createElement('div');
-    d.className='msg-line '+(i>0?'old ':'')+m.cls;
+    d.className='msg-line '+(i>0?'old ':'')+(i>1?'older ':'')+m.cls;
     d.textContent = '› '+m.text;
     log.appendChild(d);
   });
@@ -818,16 +1110,20 @@ function placeRandom(rooms, type, used, props){
 
 // ── GAME INIT ─────────────────────────────────────────────────────────────────
 function startGame() {
+  hidePause();
+  blurActive();
+  Menu.clear();
   showScreen('gameScreen');
-  floor=1; messages=[];
+  floor=1; messages=[]; lastStats={};
   player = {
     x:2, y:2, hp:20, maxHp:20,
     atk:5, def:1, xp:0, lvl:1, kills:0,
     xpNeeded:20
   };
+  document.body.classList.add('game-active');
   loadFloor();
   gameRunning=true;
-  document.body.classList.add('game-active');
+  fitGame();
   if(animFrame) cancelAnimationFrame(animFrame);
   loop();
 }
@@ -840,6 +1136,7 @@ function loadFloor() {
   player.x=r0.cx; player.y=r0.cy;
   computeFOV(player.x,player.y);
   addMsg(`You descend to floor ${floor}…`, 'info');
+  showFloorBanner(floor);
   updateUI();
 }
 
@@ -1311,7 +1608,7 @@ function draw(){
 
 // ── COMBAT & MOVEMENT ─────────────────────────────────────────────────────────
 function tryMove(dx,dy){
-  if(!gameRunning) return;
+  if(!gameRunning||paused) return;
   const nx=player.x+dx, ny=player.y+dy;
   if(!inBounds(nx,ny)||map[idx(nx,ny)]===1){ SFX.bump(); return; }
 
@@ -1325,7 +1622,6 @@ function tryMove(dx,dy){
     } else if(ent.type==='stairs'){
       SFX.stairs();
       floor++;
-      addMsg(`You descend deeper… Floor ${floor}`, 'info');
       loadFloor();
       return;
     } else if(ent.type==='potion'){
@@ -1374,13 +1670,14 @@ function attackEnemy(e){
 function enemyAttack(e){
   const dmg=Math.max(0, e.atk - player.def + rng(-1,1));
   player.hp-=dmg;
-  if(dmg>0){ SFX.hurt(); addMsg(`${e.name} hits you for ${dmg}!`,'danger'); }
+  if(dmg>0){ SFX.hurt(); addMsg(`${e.name} hits you for ${dmg}!`,'danger'); onPlayerHurt(dmg); }
   if(player.hp<=0) gameOver();
 }
 
 function enemyTurns(){
   if(!gameRunning) return;
   entities.filter(e=>e.type==='enemy').forEach(e=>{
+    if(!gameRunning) return;
     const v=visMap[idx(e.x,e.y)];
     if(v!==2) return; // only act if visible
     const dist=Math.abs(e.x-player.x)+Math.abs(e.y-player.y);
@@ -1416,76 +1713,10 @@ function checkLevelUp(){
     player.atk+=2;
     SFX.levelup();
     addMsg(`⬆ LEVEL UP! Now Lvl ${player.lvl}. HP+8, ATK+2`,'info');
+    onLevelUp();
   }
 }
 
-// ── UI ────────────────────────────────────────────────────────────────────────
-function updateUI(){
-  document.getElementById('hpVal').textContent=`${player.hp}/${player.maxHp}`;
-  document.getElementById('atkVal').textContent=player.atk;
-  document.getElementById('defVal').textContent=player.def;
-  document.getElementById('xpVal').textContent=`${player.xp}/${player.xpNeeded}`;
-  document.getElementById('lvlVal').textContent=player.lvl;
-  document.getElementById('killsVal').textContent=player.kills;
-  document.getElementById('floorVal').textContent=floor;
-  document.getElementById('hpBarFill').style.width=`${Math.max(0,player.hp/player.maxHp*100)}%`;
-}
-
-// ── GAME OVER ─────────────────────────────────────────────────────────────────
-function gameOver(){
-  gameRunning=false;
-  SFX.death();
-  cancelAnimationFrame(animFrame);
-  document.body.classList.remove('game-active');
-  document.getElementById('goStats').innerHTML=
-    `Floor reached: <span>${floor}</span><br>
-     Level: <span>${player.lvl}</span><br>
-     Kills: <span>${player.kills}</span><br>
-     XP earned: <span>${player.xp + (player.lvl-1)*20}</span>`;
-  showScreen('gameOverScreen');
-}
-
-function showTitle(){
-  gameRunning=false;
-  cancelAnimationFrame(animFrame);
-  document.body.classList.remove('game-active');
-  showScreen('titleScreen');
-}
-
-function switchTab(name){
-  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
-    const names=['play','about','controls'];
-    b.classList.toggle('active', names[i]===name);
-  });
-  document.querySelectorAll('.tab-panel').forEach(p=>{
-    p.classList.toggle('active', p.id===name+'Panel');
-  });
-  // scroll the about/controls panel to top
-  const panel=document.getElementById(name+'Panel');
-  if(panel) panel.scrollTop=0;
-}
-
-function showScreen(id){
-  ['titleScreen','gameScreen','gameOverScreen'].forEach(s=>{
-    const el=document.getElementById(s);
-    el.style.display=(s===id)?(s==='gameScreen'?'flex':'flex'):'none';
-  });
-}
-
-// ── CONTROLS ─────────────────────────────────────────────────────────────────
-document.addEventListener('keydown',e=>{
-  const map2={
-    'ArrowUp':'up','ArrowDown':'down','ArrowLeft':'left','ArrowRight':'right',
-    'w':'up','s':'down','a':'left','d':'right',
-    'W':'up','S':'down','A':'left','D':'right',
-  };
-  const dir=map2[e.key];
-  if(!dir) return;
-  e.preventDefault();
-  if(!gameRunning) return;
-  const moves={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-  tryMove(...moves[dir]);
-});
 
 // touch support
 let touchStart=null;
@@ -1590,6 +1821,7 @@ const SFX = (function(){
   }
   return {
     step()    { play(140,100,0.07,0.05,'sine'); },
+    ui()      { play(520,760,0.05,0.04,'sine'); },
     bump()    { play(90,50,0.1,0.09,'square'); },
     hit()     { noise(0.09,0.13,400); play(200,90,0.1,0.11,'sawtooth'); },
     hurt()    { play(160,70,0.2,0.14,'sawtooth'); noise(0.14,0.09,250); },
@@ -1601,6 +1833,400 @@ const SFX = (function(){
   };
 })();
 
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+function retrigger(el, cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+// ── INPUT MODE (keyboard / gamepad / touch) ───────────────────────────────────
+let inputMode = 'kb';
+function setInputMode(mode){
+  if(mode===inputMode) return;
+  inputMode = mode;
+  document.body.classList.remove('input-kb','input-pad','input-touch');
+  document.body.classList.add('input-'+mode);
+  $('chipKb').classList.toggle('on', mode==='kb');
+  $('chipPad').classList.toggle('on', mode==='pad');
+  $('chipTouch').classList.toggle('on', mode==='touch');
+  // the yellow "press A" highlight on the title's start button is for gamepad players only
+  document.querySelectorAll('.start-btn').forEach(b=>b.classList.remove('pad-focus'));
+  const sb = mode==='pad' && activePanel() && activePanel().querySelector('.start-btn');
+  if(sb) sb.classList.add('pad-focus');
+  requestAnimationFrame(fitGame);
+}
+
+// ── MENU FOCUS (pause + game over, keyboard & gamepad) ────────────────────────
+const Menu = {
+  list: [], i: 0,
+  set(els, i=0){ this.clear(); this.list = els; this.i = i; this.apply(); },
+  clear(){ this.list.forEach(e=>e.classList.remove('pad-focus')); this.list = []; },
+  apply(){ this.list.forEach((e,j)=>e.classList.toggle('pad-focus', j===this.i)); },
+  move(d){ if(!this.list.length) return; this.i = (this.i + d + this.list.length) % this.list.length; this.apply(); SFX.ui(); },
+  activate(){ const el = this.list[this.i]; if(el){ SFX.ui(); el.click(); } },
+};
+
+function uiContext(){
+  if(paused) return 'pause';
+  if(gameRunning) return 'game';
+  if($('gameOverScreen').style.display==='flex') return 'gameover';
+  return 'title';
+}
+
+// ── UI ────────────────────────────────────────────────────────────────────────
+let lastStats = {};
+function updateUI(){
+  $('hpVal').textContent = `${Math.max(0,player.hp)}/${player.maxHp}`;
+  $('atkVal').textContent = player.atk;
+  $('defVal').textContent = player.def;
+  $('xpVal').textContent = `${player.xp}/${player.xpNeeded}`;
+  $('lvlVal').textContent = player.lvl;
+  $('killsVal').textContent = player.kills;
+  $('floorVal').textContent = floor;
+  $('hpBarFill').style.width = `${Math.max(0, player.hp/player.maxHp*100)}%`;
+  $('xpBarFill').style.width = `${Math.min(100, player.xp/player.xpNeeded*100)}%`;
+  $('hud').classList.toggle('low-hp', player.hp>0 && player.hp/player.maxHp<=0.3);
+  const cur = { atk:player.atk, def:player.def, kills:player.kills, floor };
+  const chips = { atk:'chipAtk', def:'chipDef', kills:'chipKills', floor:'chipFloor' };
+  for(const k in cur){
+    if(lastStats[k]!==undefined && cur[k]>lastStats[k]) retrigger($(chips[k]), 'bump');
+    lastStats[k] = cur[k];
+  }
+}
+
+function showFloorBanner(n){
+  $('floorBannerText').textContent = 'FLOOR ' + n;
+  retrigger($('floorBanner'), 'on');
+}
+
+function onPlayerHurt(dmg){
+  retrigger($('hurtFlash'), 'on');
+  retrigger($('stage'), 'shake');
+  Pad.rumble(110 + dmg*12, 0.55, 0.35);
+}
+
+function onLevelUp(){
+  toast('⬆', `LEVEL ${player.lvl}`, 'Max HP +8 · ATK +2', 'lvl', 2600);
+  Pad.rumble(160, 0.2, 0.6);
+}
+
+// ── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer = null;
+function toast(icon, title, bodyHTML, kind='', ms=3800){
+  const t = $('toast');
+  $('toastIcon').textContent = icon;
+  $('toastTitle').textContent = title;
+  $('toastBody').innerHTML = bodyHTML;   // only ever built from fixed strings in this file
+  t.className = kind;
+  void t.offsetWidth;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), ms);
+}
+
+// ── BEST RUN ─────────────────────────────────────────────────────────────────
+function loadBest(){ try { return JSON.parse(localStorage.getItem('cryptdepth.best')) || null; } catch(e){ return null; } }
+function saveBest(b){ try { localStorage.setItem('cryptdepth.best', JSON.stringify(b)); } catch(e){} }
+function renderBest(){
+  const b = loadBest();
+  $('bestRun').innerHTML = b
+    ? `Best run · Floor <b>${b.floor|0}</b> · Lv <b>${b.lvl|0}</b> · <b>${b.kills|0}</b> kills`
+    : 'No runs yet — make history';
+}
+
+// ── GAME OVER ─────────────────────────────────────────────────────────────────
+function gameOver(){
+  if(!gameRunning) return;            // several enemies can land the killing blow in one turn
+  gameRunning = false;
+  hidePause();
+  SFX.death();
+  Pad.rumble(450, 1, 0.8);
+  cancelAnimationFrame(animFrame);
+  document.body.classList.remove('game-active');
+  const card = (l,v)=>`<div class="go-card"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('goStats').innerHTML =
+    card('FLOOR', floor) + card('LEVEL', player.lvl) + card('KILLS', player.kills) +
+    card('XP EARNED', player.xp + (player.lvl-1)*20);
+  const prev = loadBest();
+  const isBest = !prev || floor>prev.floor || (floor===prev.floor && player.kills>prev.kills);
+  if(isBest) saveBest({ floor, lvl:player.lvl, kills:player.kills });
+  $('newBest').classList.toggle('on', isBest);
+  showScreen('gameOverScreen');
+  Menu.set([$('goRetry'), $('goMenu')], 0);
+}
+
+// ── SCREENS / PAUSE / TABS ───────────────────────────────────────────────────
+function blurActive(){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+
+function openPause(){
+  if(!gameRunning || paused) return;
+  paused = true;
+  $('pauseOverlay').classList.add('open');
+  Menu.set([$('pmResume'), $('pmRestart'), $('pmQuit')], 0);
+  SFX.ui();
+}
+function hidePause(){
+  paused = false;
+  $('pauseOverlay').classList.remove('open');
+  Menu.clear();
+}
+function closePause(){
+  if(!paused) return;
+  hidePause();
+  blurActive();
+}
+
+function showTitle(){
+  gameRunning = false;
+  hidePause();
+  cancelAnimationFrame(animFrame);
+  document.body.classList.remove('game-active');
+  Menu.clear();
+  renderBest();
+  showScreen('titleScreen');
+  blurActive();
+}
+
+const TAB_NAMES = ['play','about','controls'];
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active', TAB_NAMES[i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id===name+'Panel'));
+  const panel = $(name+'Panel');
+  if(panel) panel.scrollTop = 0;
+  // highlight the panel's start button for gamepad / keyboard players
+  document.querySelectorAll('.start-btn').forEach(b=>b.classList.remove('pad-focus'));
+  const sb = panel && panel.querySelector('.start-btn');
+  if(sb && inputMode==='pad') sb.classList.add('pad-focus');
+}
+function currentTab(){
+  const i = [...document.querySelectorAll('.tab-btn')].findIndex(b=>b.classList.contains('active'));
+  return Math.max(0, i);
+}
+function cycleTab(d){
+  const i = (currentTab() + d + TAB_NAMES.length) % TAB_NAMES.length;
+  switchTab(TAB_NAMES[i]);
+  SFX.ui();
+}
+function activePanel(){ return document.querySelector('.tab-panel.active'); }
+function scrollPanel(dy){ const p = activePanel(); if(p) p.scrollTop += dy; }
+
+function showScreen(id){
+  ['titleScreen','gameScreen','gameOverScreen'].forEach(s=>{
+    $(s).style.display = (s===id) ? 'flex' : 'none';
+  });
+  if(id==='gameScreen') fitGame();
+  if(id==='titleScreen') switchTab(TAB_NAMES[currentTab()]);
+}
+
+// ── RESPONSIVE CANVAS (fits PC monitors and phones, stays sharp) ──────────────
+function fitGame(){
+  const gs = $('gameScreen');
+  if(gs.style.display!=='flex') return;
+  const availW = Math.max(240, window.innerWidth - 16);
+  let cssW = Math.min(availW, Math.round(W*1.6));
+  for(let pass=0; pass<2; pass++){
+    gs.style.width = Math.max(cssW, Math.min(availW, 320)) + 'px';
+    const reserved = $('hud').offsetHeight + $('msgLog').offsetHeight + $('controlsRow').offsetHeight + 8*3 + 20;
+    const availH = Math.max(150, window.innerHeight - reserved);
+    cssW = Math.floor(Math.min(availW, availH*W/H, W*1.6));
+  }
+  const cssH = Math.floor(cssW*H/W);
+  gs.style.width = Math.max(cssW, Math.min(availW, 320)) + 'px';
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(cssW*dpr);
+  canvas.height = Math.round(cssH*dpr);
+  ctx.setTransform(canvas.width/W, 0, 0, canvas.height/H, 0, 0);
+  if(gameRunning) draw();
+}
+
+// ── KEYBOARD ─────────────────────────────────────────────────────────────────
+const KEY_DIRS = {
+  ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+  w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right',
+};
+document.addEventListener('keydown', e=>{
+  setInputMode('kb');
+  const k = e.key, dir = KEY_DIRS[k], where = uiContext();
+
+  if(where==='game'){
+    if(k==='Escape' || k==='p' || k==='P'){ e.preventDefault(); openPause(); return; }
+    if(dir){ e.preventDefault(); tryMove(...DIRS[dir]); }
+    return;
+  }
+  if(where==='pause' || where==='gameover'){
+    if(dir){ e.preventDefault(); Menu.move(dir==='up'||dir==='left' ? -1 : 1); return; }
+    if(k==='Enter' || k===' '){ e.preventDefault(); Menu.activate(); return; }
+    if(k==='Escape' || (where==='pause' && (k==='p'||k==='P'))){
+      e.preventDefault();
+      where==='pause' ? closePause() : showTitle();
+    }
+    return;
+  }
+  // title screen
+  if(k==='Enter'){
+    const a = document.activeElement;
+    if(a && a.tagName==='BUTTON') return;   // let the focused button handle it
+    e.preventDefault(); startGame(); return;
+  }
+  if(k==='ArrowLeft' || k==='ArrowRight'){ e.preventDefault(); cycleTab(k==='ArrowLeft' ? -1 : 1); return; }
+  if(k==='ArrowUp' || k==='ArrowDown'){ e.preventDefault(); scrollPanel(k==='ArrowUp' ? -70 : 70); return; }
+  if(k==='Escape') switchTab('play');
+});
+
+// ── GAMEPAD (browser Gamepad API, standard mapping) ───────────────────────────
+//  D-pad / left stick ... move (hold to keep walking)
+//  START / VIEW ......... pause menu
+//  A .................... select in menus, start a run from the title
+//  B .................... back / resume
+//  LB / RB .............. switch title tabs (right stick scrolls long tabs)
+const Pad = (function(){
+  const DEAD = 0.5;
+  const MOVE_DELAY = 240, MOVE_RATE = 135;     // hold-to-walk timing (ms)
+  const MENU_DELAY = 320, MENU_RATE = 170;
+  const BTN = { A:0, B:1, X:2, Y:3, LB:4, RB:5, SELECT:8, START:9 };
+  const LABELS = {
+    xbox:     { A:'A', B:'B', X:'X', Y:'Y', LB:'LB', RB:'RB', START:'START', SELECT:'VIEW' },
+    ps:       { A:'✕', B:'○', X:'□', Y:'△', LB:'L1', RB:'R1', START:'OPTIONS', SELECT:'SHARE' },
+    nintendo: { A:'B', B:'A', X:'Y', Y:'X', LB:'L', RB:'R', START:'+', SELECT:'−' },
+  };
+  let style = 'xbox', known = null, prev = [], held = null, nextAt = 0;
+
+  function detect(id){
+    id = String(id||'').toLowerCase();
+    if(/054c|playstation|dualsense|dualshock|wireless controller/.test(id)) return 'ps';
+    if(/057e|nintendo|pro controller|joy-con/.test(id)) return 'nintendo';
+    return 'xbox';
+  }
+  function niceName(id){
+    const s = detect(id), l = String(id||'').toLowerCase();
+    if(s==='ps') return 'PlayStation controller';
+    if(s==='nintendo') return 'Nintendo controller';
+    if(/xbox|045e|xinput/.test(l)) return 'Xbox controller';
+    return 'Gamepad';
+  }
+  function labels(){ return LABELS[style]; }
+  function applyLabels(){
+    const L = labels();
+    document.querySelectorAll('[data-pad]').forEach(el=>{ const v = L[el.dataset.pad]; if(v) el.textContent = v; });
+  }
+  function list(){ try { return navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch(e){ return []; } }
+  function pick(){
+    let gp = null;
+    for(const p of list()){
+      if(!p || !p.connected) continue;
+      if(!gp || (p.mapping==='standard' && gp.mapping!=='standard')) gp = p;
+    }
+    return gp;
+  }
+  const down = (gp,i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
+  function readDir(gp){
+    if(down(gp,12)) return 'up';
+    if(down(gp,13)) return 'down';
+    if(down(gp,14)) return 'left';
+    if(down(gp,15)) return 'right';
+    const ax = gp.axes[0]||0, ay = gp.axes[1]||0;
+    if(Math.max(Math.abs(ax), Math.abs(ay)) < DEAD) return null;
+    return Math.abs(ax) > Math.abs(ay) ? (ax>0 ? 'right' : 'left') : (ay>0 ? 'down' : 'up');
+  }
+  function snapshot(gp){ const s = []; for(let i=0;i<17;i++) s[i] = down(gp,i); return s; }
+
+  function connected(gp){
+    const key = gp.index + '|' + gp.id;
+    if(known===key) return;
+    known = key;
+    style = detect(gp.id);
+    applyLabels();
+    setInputMode('pad');
+    // the press that woke the pad shouldn't also act
+    prev = snapshot(gp); held = readDir(gp); nextAt = performance.now() + MOVE_DELAY;
+    $('chipPadText').textContent = niceName(gp.id) + ' ready';
+    const L = labels();
+    toast('🎮', niceName(gp.id).toUpperCase() + ' CONNECTED',
+      `<span><span class="pbtn">D-pad</span> / <span class="pbtn">L-stick</span> move</span>` +
+      `<span><span class="pbtn">${L.START}</span> pause</span>` +
+      `<span><span class="pbtn">${L.A}</span> select</span>`, '', 4500);
+    if(uiContext()==='title') switchTab(TAB_NAMES[currentTab()]);
+  }
+  function disconnected(){
+    if(known===null) return;
+    known = null; prev = []; held = null;
+    $('chipPadText').textContent = 'Plug in a gamepad & press any button';
+    toast('🎮', 'CONTROLLER DISCONNECTED', 'Game paused · reconnect, or use keyboard / touch', 'warn', 4000);
+    if(gameRunning && !paused) openPause();
+    if(!pick()) setInputMode(matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb');
+  }
+
+  function onDir(dir, where, repeat){
+    if(where==='game'){ tryMove(...DIRS[dir]); return; }
+    if(where==='pause' || where==='gameover'){ Menu.move(dir==='up'||dir==='left' ? -1 : 1); return; }
+    if(dir==='left' || dir==='right'){ if(!repeat) cycleTab(dir==='left' ? -1 : 1); }
+    else scrollPanel(dir==='up' ? -80 : 80);
+  }
+  function onButton(name){
+    const where = uiContext();
+    if(where==='game'){
+      if(name==='START' || name==='SELECT') openPause();
+    } else if(where==='pause'){
+      if(name==='A') Menu.activate();
+      else if(name==='B' || name==='START' || name==='SELECT') closePause();
+    } else if(where==='gameover'){
+      if(name==='A') Menu.activate();
+      else if(name==='B') showTitle();
+      else if(name==='START') startGame();
+    } else {
+      if(name==='A' || name==='START') startGame();
+      else if(name==='B') switchTab('play');
+      else if(name==='LB') cycleTab(-1);
+      else if(name==='RB') cycleTab(1);
+    }
+  }
+
+  function frame(){
+    requestAnimationFrame(frame);
+    const gp = pick();
+    if(!gp){ if(known!==null) disconnected(); return; }
+    connected(gp);
+    const t = performance.now();
+    const now = snapshot(gp);
+    const dir = readDir(gp);
+    if(dir || now.some(Boolean)) setInputMode('pad');
+
+    const where = uiContext();
+    if(dir){
+      const menu = where!=='game';
+      if(dir!==held){ held = dir; nextAt = t + (menu ? MENU_DELAY : MOVE_DELAY); onDir(dir, where, false); }
+      else if(t>=nextAt){ nextAt = t + (menu ? MENU_RATE : MOVE_RATE); onDir(dir, where, true); }
+    } else held = null;
+
+    for(const name in BTN){ const i = BTN[name]; if(now[i] && !prev[i]) onButton(name); }
+
+    const ry = gp.axes[3]||0;
+    if(uiContext()==='title' && Math.abs(ry) > 0.25) scrollPanel(ry*16);
+    prev = now;
+  }
+
+  function rumble(ms, strong, weak){
+    if(inputMode!=='pad') return;
+    const gp = pick(), va = gp && gp.vibrationActuator;
+    if(va && va.playEffect){
+      try { const p = va.playEffect('dual-rumble', { startDelay:0, duration:ms, strongMagnitude:strong, weakMagnitude:weak }); if(p && p.catch) p.catch(()=>{}); } catch(e){}
+    }
+  }
+
+  window.addEventListener('gamepadconnected', e=>connected(e.gamepad));
+  window.addEventListener('gamepaddisconnected', ()=>{ if(!pick()) disconnected(); });
+  if('getGamepads' in navigator) requestAnimationFrame(frame);
+  return { rumble, labels, pick };
+})();
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('resize', fitGame);
+window.addEventListener('orientationchange', ()=>setTimeout(fitGame, 200));
+window.addEventListener('touchstart', ()=>setInputMode('touch'), { passive:true });
+if(window.matchMedia && matchMedia('(pointer: coarse)').matches) setInputMode('touch');
+else { inputMode = ''; setInputMode('kb'); }
+renderBest();
 showScreen('titleScreen');
 </script>
 </body>
