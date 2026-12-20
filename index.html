@@ -1589,12 +1589,18 @@ function loop(){
   if(!(dt>0)) dt=0;
   if(dt>0.05) dt=0.05;              // a slow frame or a tab switch never teleports anyone
   flashTimer++;
-  if(!paused) update(dt, now);
-  if(!gameRunning) return;
-  draw();
-  hudFrame();
-  if(uiDirty || now-lastUi>250){ updateUI(); uiDirty=false; lastUi=now; }
-  animFrame=requestAnimationFrame(loop);
+  // one bad frame must never stop the game: report it once and keep going
+  try{
+    if(!paused) update(dt, now);
+    if(!gameRunning) return;
+    draw();
+    hudFrame();
+    if(uiDirty || now-lastUi>250){ updateUI(); uiDirty=false; lastUi=now; }
+  }catch(err){
+    if(!loop.warned){ loop.warned=true; console.error('CRYPTDEPTH frame error', err); }
+    try{ ctx.restore(); ctx.restore(); }catch(_){}
+  }
+  if(gameRunning) animFrame=requestAnimationFrame(loop);
 }
 
 // ── ART: gritty top-down sprites and stone textures (all drawn in code) ──────
@@ -2393,7 +2399,7 @@ function drawFx(){
   const now=performance.now();
   fx=fx.filter(f=>now-f.t0<f.dur);
   fx.forEach(f=>{
-    const p=Math.min(1,(now-f.t0)/f.dur);
+    const p=Math.max(0,Math.min(1,(now-f.t0)/f.dur));
     ctx.save();
     if(f.kind==='bolt'){
       const x1=f.x1*T, y1=f.y1*T, x2=f.x2*T, y2=f.y2*T;
@@ -3253,6 +3259,11 @@ function onPlayerHurt(dmg){
   retrigger($('stage'), 'shake');
   retrigger($('ovVitals'), 'hit');
   Pad.rumble(110 + dmg*12, 0.55, 0.35);
+}
+
+function onLevelUp(){
+  toast('⬆', `LEVEL ${player.lvl}`, 'Max HP +8 · ATK +2', 'lvl', 2600);
+  Pad.rumble(160, 0.2, 0.6);
 }
 
 // ── TOAST ────────────────────────────────────────────────────────────────────
