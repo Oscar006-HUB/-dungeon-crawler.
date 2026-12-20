@@ -900,6 +900,15 @@
     #cpScene { height:130px; }
   }
 
+  /* ═══ BACK BUTTONS: top-left of every menu screen ═══ */
+  .back-btn { flex:0 0 auto; align-self:center; display:inline-flex; align-items:center; gap:4px; padding:8px 14px; min-height:36px;
+    font-family: var(--font-head); font-size:10px; letter-spacing:2px; color: var(--text); cursor:pointer;
+    background: rgba(255,255,255,0.04); border:1px solid var(--slab-line); border-radius:6px; touch-action:manipulation; }
+  .back-btn:hover, .back-btn:focus-visible { border-color: var(--acc); color:#fff; }
+  .lo-head { position: sticky; top:0; z-index:3; background: linear-gradient(180deg, rgba(5,5,8,0.97) 70%, rgba(5,5,8,0)); padding-top:4px; }
+  .lo-head .lo-title { margin-right:auto; }
+  .tab-back { margin-bottom:10px; }
+
   /* ═══ INVENTORY ═══ */
   #invScreen { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background: radial-gradient(ellipse at 50% 30%, #0c0d14, #030308 70%);
     --cell: clamp(24px, min(4.2vw, 7.4vh), 46px); }
@@ -1042,6 +1051,7 @@
 
     <!-- ABOUT TAB -->
     <div class="tab-panel" id="aboutPanel">
+      <button class="back-btn tab-back" onclick="switchTab('play')">‹ Back to play</button>
 
       <div class="about-section">
         <div class="about-section-title">📖 The Story</div>
@@ -1152,6 +1162,7 @@
 
     <!-- CONTROLS TAB -->
     <div class="tab-panel" id="controlsPanel">
+      <button class="back-btn tab-back" onclick="switchTab('play')">‹ Back to play</button>
 
       <div class="about-section">
         <div class="about-section-title">🎮 Gamepad (twin-stick)</div>
@@ -1302,6 +1313,7 @@
 <!-- LOADOUT -->
 <div id="loadoutScreen">
   <div class="lo-head">
+    <button class="back-btn" onclick="closeLoadout()" aria-label="Back to the title screen">‹ Back</button>
     <div class="lo-title"><small>CRYPT ARMORY</small>LOADOUT</div>
     <div class="lo-meta"><span>LIFETIME KILLS<b id="loKills">0</b></span><span>DEEPEST FLOOR<b id="loFloor">0</b></span><span>RELICS<b id="loCount">0 / 3</b></span></div>
   </div>
@@ -1332,6 +1344,7 @@
 <!-- CAMP -->
 <div id="campScreen">
   <div class="lo-head">
+    <button class="back-btn" onclick="closeCamp()" aria-label="Back to the title screen">‹ Back</button>
     <div class="lo-title"><small>BETWEEN RUNS</small>THE CAMP</div>
     <div class="lo-meta"><span>MARKS<b id="cpMarks">0</b></span><span>SQUAD<b id="cpSquad">0 / 3</b></span></div>
   </div>
@@ -1383,6 +1396,7 @@
 <div id="invScreen" role="dialog" aria-modal="true" aria-label="Inventory">
   <div class="inv-wrap">
     <div class="lo-head">
+      <button class="back-btn" onclick="closeInv()" aria-label="Close the pack">‹ Back</button>
       <div class="lo-title"><small id="invSub">FIELD GEAR</small>INVENTORY</div>
       <div class="lo-meta" id="invMeta"></div>
     </div>
@@ -1417,7 +1431,7 @@
       <span class="hint-kb"><span class="kbd">Enter</span> pick up / place</span>
       <span class="hint-kb"><span class="kbd">Esc</span> back</span>
       <span class="hint-touch">Tap an item to pick it up, then tap where it goes</span>
-      <button class="ghost-btn inv-close" onclick="closeInv()">Close</button>
+      <button class="ghost-btn inv-close" onclick="closeInv()">Back to game</button>
     </div>
   </div>
 </div>
@@ -5134,6 +5148,7 @@ function openInv(mode){
   cur={ area: inv.pack.length || mode==='run' ? 'pack' : 'stash', x:0, y:0 };
   $('invScreen').classList.add('open');
   $('invScreen').classList.toggle('camp', mode==='camp');
+  document.querySelector('#invScreen .inv-close').textContent = mode==='run' ? 'Back to game' : 'Back to camp';
   renderInv(); SFX.ui(); blurActive();
 }
 function closeInv(){
